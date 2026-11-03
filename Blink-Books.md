@@ -5,17 +5,17 @@
 
 这里提供四本中文书的完整 Markdown 正文。本 Wiki 跟随开发版 main，不等同于正式发行 SDK；使用正式版时，请以对应发行包及随包文档为准。
 
-> main · VERSION 0.14.39.6 · P4 CL 16110 · Git [`6464891b14f6`](https://github.com/sgua83/Blink/tree/6464891b14f6705b9685f1447f91917764dab559)
+> main · VERSION 0.14.49.4 · P4 CL 16321 · Git [`cde16596f153`](https://github.com/sgua83/Blink/tree/cde16596f1532894a77490799783cdcf471ef172)
 
 [正式版下载 / Releases](https://github.com/sgua83/Blink/releases/latest) · [公开反馈 / Issues](https://github.com/sgua83/Blink/issues) · [Discussions](https://github.com/sgua83/Blink/discussions)
 
 | Book / 书籍 | Markdown | PDF |
 |---|---|---|
-| 并行编程的艺术 | [阅读 / Read](https://github.com/sgua83/Blink/wiki/Book-Parallel-Programming) | [标准版](https://github.com/sgua83/Blink/blob/6464891b14f6705b9685f1447f91917764dab559/sample/pdf/%E5%B9%B6%E8%A1%8C%E7%BC%96%E7%A8%8B%E7%9A%84%E8%89%BA%E6%9C%AF-B%E8%AF%AD%E8%A8%80.pdf) · [手机版](https://github.com/sgua83/Blink/blob/6464891b14f6705b9685f1447f91917764dab559/sample/pdf/%E5%B9%B6%E8%A1%8C%E7%BC%96%E7%A8%8B%E7%9A%84%E8%89%BA%E6%9C%AF-B%E8%AF%AD%E8%A8%80-%E6%89%8B%E6%9C%BA%E9%98%85%E8%AF%BB%E7%89%88.pdf) |
-| Blink和Rust混合编程 | [阅读 / Read](https://github.com/sgua83/Blink/wiki/Book-Blink-and-Rust) | [标准版](https://github.com/sgua83/Blink/blob/6464891b14f6705b9685f1447f91917764dab559/sample/pdf/Blink%E5%92%8CRust%E6%B7%B7%E5%90%88%E7%BC%96%E7%A8%8B.pdf) · [手机版](https://github.com/sgua83/Blink/blob/6464891b14f6705b9685f1447f91917764dab559/sample/pdf/Blink%E5%92%8CRust%E6%B7%B7%E5%90%88%E7%BC%96%E7%A8%8B-%E6%89%8B%E6%9C%BA%E9%98%85%E8%AF%BB%E7%89%88.pdf) |
-| B语言源码分析 | [阅读 / Read](https://github.com/sgua83/Blink/wiki/Book-B-Source-Analysis) | [标准版](https://github.com/sgua83/Blink/blob/6464891b14f6705b9685f1447f91917764dab559/sample/pdf/B%E8%AF%AD%E8%A8%80%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.pdf) · [手机版](https://github.com/sgua83/Blink/blob/6464891b14f6705b9685f1447f91917764dab559/sample/pdf/B%E8%AF%AD%E8%A8%80%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90-%E6%89%8B%E6%9C%BA%E9%98%85%E8%AF%BB%E7%89%88.pdf) |
-| BLEngine源码分析 | [阅读 / Read](https://github.com/sgua83/Blink/wiki/Book-BLEngine-Source-Analysis) | [标准版](https://github.com/sgua83/Blink/blob/6464891b14f6705b9685f1447f91917764dab559/sample/pdf/BLEngine%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.pdf) · [手机版](https://github.com/sgua83/Blink/blob/6464891b14f6705b9685f1447f91917764dab559/sample/pdf/BLEngine%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90-%E6%89%8B%E6%9C%BA%E9%98%85%E8%AF%BB%E7%89%88.pdf) |
+| 并行编程的艺术 | [阅读 / Read](https://github.com/sgua83/Blink/wiki/Book-Parallel-Programming) | [标准版](https://github.com/sgua83/Blink/blob/cde16596f1532894a77490799783cdcf471ef172/sample/pdf/%E5%B9%B6%E8%A1%8C%E7%BC%96%E7%A8%8B%E7%9A%84%E8%89%BA%E6%9C%AF-B%E8%AF%AD%E8%A8%80.pdf) · [手机版](https://github.com/sgua83/Blink/blob/cde16596f1532894a77490799783cdcf471ef172/sample/pdf/%E5%B9%B6%E8%A1%8C%E7%BC%96%E7%A8%8B%E7%9A%84%E8%89%BA%E6%9C%AF-B%E8%AF%AD%E8%A8%80-%E6%89%8B%E6%9C%BA%E9%98%85%E8%AF%BB%E7%89%88.pdf) |
+| Blink和Rust混合编程 | [阅读 / Read](https://github.com/sgua83/Blink/wiki/Book-Blink-and-Rust) | [标准版](https://github.com/sgua83/Blink/blob/cde16596f1532894a77490799783cdcf471ef172/sample/pdf/Blink%E5%92%8CRust%E6%B7%B7%E5%90%88%E7%BC%96%E7%A8%8B.pdf) · [手机版](https://github.com/sgua83/Blink/blob/cde16596f1532894a77490799783cdcf471ef172/sample/pdf/Blink%E5%92%8CRust%E6%B7%B7%E5%90%88%E7%BC%96%E7%A8%8B-%E6%89%8B%E6%9C%BA%E9%98%85%E8%AF%BB%E7%89%88.pdf) |
+| B语言源码分析 | [阅读 / Read](https://github.com/sgua83/Blink/wiki/Book-B-Source-Analysis) | [标准版](https://github.com/sgua83/Blink/blob/cde16596f1532894a77490799783cdcf471ef172/sample/pdf/B%E8%AF%AD%E8%A8%80%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.pdf) · [手机版](https://github.com/sgua83/Blink/blob/cde16596f1532894a77490799783cdcf471ef172/sample/pdf/B%E8%AF%AD%E8%A8%80%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90-%E6%89%8B%E6%9C%BA%E9%98%85%E8%AF%BB%E7%89%88.pdf) |
+| BLEngine源码分析 | [阅读 / Read](https://github.com/sgua83/Blink/wiki/Book-BLEngine-Source-Analysis) | [标准版](https://github.com/sgua83/Blink/blob/cde16596f1532894a77490799783cdcf471ef172/sample/pdf/BLEngine%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.pdf) · [手机版](https://github.com/sgua83/Blink/blob/cde16596f1532894a77490799783cdcf471ef172/sample/pdf/BLEngine%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90-%E6%89%8B%E6%9C%BA%E9%98%85%E8%AF%BB%E7%89%88.pdf) |
 
-PDF 链接指向该仓库快照内已有成品，PDF 与 Markdown 分别重建。BLEngine 是独立消费者，书稿不表示引擎已开源。
+上表 PDF 为仓库既有快照，最新内容以在线 Markdown 为准。标准版与手机版 PDF 只在周日正式发行时统一生成，合集见对应 Release 的 Blink-Books.zip 资产。BLEngine 是独立消费者，书稿不表示引擎已开源。
 
 原中央源码镜像步骤结束后同步书籍。同步只读取已公开 main，管理这四本书及标记导航；标记区块之外的用户内容保留。请在 P4 修改书稿，生成阅读页会在下次同步时重新生成。
