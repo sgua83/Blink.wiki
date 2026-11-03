@@ -18,4 +18,4 @@ These are the four complete Chinese manuscripts, with English navigation. This W
 
 PDF links refer to the existing products in this repository snapshot; PDFs are rebuilt separately from Markdown. BLEngine is an independent consumer; its book does not claim the engine is open source.
 
-The central GUA tasks run at 09:00 and 21:00 Beijing time. After the existing mirror/release action, book sync reads public main and updates only these books and marked navigation. User content outside marked blocks is retained. Edit manuscripts in P4; generated reading pages are replaced on sync.
+After the existing central mirror action, book sync reads public main and updates only these books and marked navigation. User content outside marked blocks is retained. Edit manuscripts in P4; generated reading pages are replaced on sync.
