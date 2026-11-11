@@ -3,12 +3,12 @@
 
 从一个能运行的小程序开始，再按你的目标选择书籍。四本书都提供完整在线正文，目录分别有[中文](https://github.com/sgua83/Blink/wiki/Blink-Books)和 [English navigation](https://github.com/sgua83/Blink/wiki/Blink-Books-English)；正文目前以中文为主。
 
-[安装与第一个程序](#安装与第一个程序) · [按目标选书](#b-语言书籍--blink-books) · [PDF 下载](#pdf-下载) · [提问与交流](#提问与交流) · [返回项目主页](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/README.md)
+[安装与第一个程序](#安装与第一个程序) · [按目标选书](#b-语言书籍--blink-books) · [PDF 下载](#pdf-下载) · [提问与交流](#提问与交流) · [返回项目主页](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/README.md)
 
 ## 安装与第一个程序
 
 1. 从 [GitHub Releases](https://github.com/sgua83/Blink/releases/latest) 下载 Windows x64 安装程序。正式版的文档和示例与该发行版本配套使用。
-2. 按[中文快速开始](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/README.md#快速开始)或 [English quick start](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/README.en.md#quick-start) 准备构建工具、取得示例并运行第一个 CPU 程序，再阅读代码内选择 GPU 的示例。
+2. 按[中文快速开始](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/README.md#快速开始)或 [English quick start](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/README.en.md#quick-start) 准备构建工具、取得示例并运行第一个 CPU 程序，再阅读代码内选择 GPU 的示例。
 3. 若要从源码构建研发工具，先安装可独立取得的稳定 Blink 种子，再执行书稿中的 Cargo 构建。默认构建脚本直接消费 `%ProgramFiles%/Blink` 内的 `bc`、`blink` 与 `VERSION`；书稿会在构建命令之前说明前提。
 
 Wiki 跟随开发版 main，可能包含正式发行尚未具备的能力。各书原始源码链接和书籍目录标明对应快照，安装的正式版与 main 分别记录。
@@ -32,9 +32,9 @@ Wiki 跟随开发版 main，可能包含正式发行尚未具备的能力。各�
 
 - 使用问题与技术讨论：[GitHub Discussions](https://github.com/sgua83/Blink/discussions)。
 - 可复现缺陷或功能建议：[GitHub Issues](https://github.com/sgua83/Blink/issues)。附上最小源码、实际工具版本、命令、CPU／GPU 与驱动信息及原始错误，便于核对。
-- 项目、安装和 C++／Rust 集成入口：[返回 GitHub 项目主页](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/README.md)。
+- 项目、安装和 C++／Rust 集成入口：[返回 GitHub 项目主页](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/README.md)。
 
 书稿和本页导航的权威源由 P4 维护，经现有 GitHub 镜像流程自动同步到 Wiki。后续阅读可收藏本页或[书籍目录](https://github.com/sgua83/Blink/wiki/Blink-Books)，既有书页地址保持可用。
 
-[本页导航源 / Navigation source](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/wiki/Home.md)
+[本页导航源 / Navigation source](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/wiki/Home.md)
 <!-- END Blink books navigation -->

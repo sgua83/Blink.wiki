@@ -1,7 +1,7 @@
 <!-- Generated Blink book page; edit the authoritative manuscript. -->
-[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/B%E8%AF%AD%E8%A8%80%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.md)
+[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/B%E8%AF%AD%E8%A8%80%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.md)
 
-> 开发版书稿 / Development manuscript — main · VERSION 0.14.177.62 · P4 CL 18967 · Git [`1e9b1b842766`](https://github.com/sgua83/Blink/tree/1e9b1b842766bd70f66fec7cd8947fc89e75248e)。
+> 开发版书稿 / Development manuscript — main · VERSION 0.14.177.169 · P4 CL 19122 · Git [`62b5cee77a77`](https://github.com/sgua83/Blink/tree/62b5cee77a77d9abc68aaabb151d2e932ed3c885)。
 > 适用能力以本书及对应源码为准；正式发行请使用 [Releases](https://github.com/sgua83/Blink/releases/latest) 的版本与随包文档。BLEngine 书稿中的案例不表示引擎已开源。
 
 # B 语言源码分析
@@ -22,7 +22,7 @@
 
 当前实现包括自研前端、并行中间表示、Windows x64／SPIR-V 后端及 CPU／Vulkan 执行框架，也能把普通 CPU 应用编译为目标文件，再由独立链接器生成可执行程序。普通 CPU 原生调用、递归与有限独立模块已有实现；完整模块／资源契约、其他目标调用、一般异步应用、基础库与跨平台能力仍分别开放。
 
-![源码与底层知识总图](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-overview.svg)
+![源码与底层知识总图](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-overview.svg)
 
 *图 0-1：前端回答“这段程序是什么意思”，后端回答“怎样表达给处理器”，执行框架回答“怎样使它真实运行”。箭头经过的每个对象都将在正文展开。*
 
@@ -193,7 +193,7 @@ brun先接收精确的`cpu`／`gpu`后端，其他值直接交回参数错误；
 
 处理器和接口通常要求某些数据从适当的地址开始。对齐为十六意味着起点是十六的整数倍。一个 `float3` 有三个四字节分量，内容共十二字节；在此版本的 B 布局中，它的对齐是十六。单独作为数组元素时，记录间隔因而是十六，而非十二。
 
-源码节选：`crates/blanguage/src/ir.rs:341`。
+源码节选：`crates/blanguage/src/ir.rs:366`。
 
 ```rust
     pub fn vector(s: Scalar, n: usize) -> Self {
@@ -228,7 +228,7 @@ brun先接收精确的`cpu`／`gpu`后端，其他值直接交回参数错误；
 
 不要从“内容十二字节”推出“任何地方都连续十二字节”。记录中的字段、矩阵的行、整个 dataset 的 stride 都要按编译器布局处理。C++ 或 Rust 的同名类型也未必具有相同布局。
 
-![记录布局和地址计算](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-memory.svg)
+![记录布局和地址计算](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-memory.svg)
 
 *图 2-1：字段内容、对齐空白、完整记录间隔是三个不同概念。编译器给出统一布局，两个后端和执行框架共同消费。*
 
@@ -243,6 +243,19 @@ pub struct CFunctionType {
     pub parameters: Vec<(crate::ast::Access, crate::ast::TypeName)>,
     pub contracts: Vec<crate::ast::ContractPredicate>,
 }
+#[cfg(feature = "compiler")]
+#[repr(C)]
+struct VariantLayout {
+    size: u64,
+    alignment: u32,
+}
+
+#[cfg(feature = "compiler")]
+unsafe extern "C" {
+    #[link_name = "bootstrap.type_layout::tagged_variant"]
+    fn tagged_variant_layout(payload_size: u32, payload_alignment: u32) -> VariantLayout;
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ty {
     pub name: String,
@@ -263,7 +276,9 @@ pub struct Ty {
 }
 ```
 
-`size` 是类型内容占用，`align` 是对齐，`components` 把值分解为标量及偏移，`fields` 保留记录字段。`view` 与 `array` 分别保存已有引用元素和内联数组布局；`dataset`保存已绑定的TypeName元素引用，描述值仍为8字节、对齐4。Node记录通过dataset<Node>拥有子节点时，Node布局不会继续内联另一份Node；真正访问元素才由原World解析同一名义类型。直接按值内联自身仍没有有限布局。
+`size` 是类型内容占用，`align` 是对齐，`components` 把值分解为标量及偏移，`fields` 保留记录字段。已绑定字段的大小与对齐按声明顺序交给B的`bootstrap/type_layout.b`，计算字段偏移、结束字节和自然记录大小。显式stride沿原const绑定求值，B根据自然大小与对齐判定，最终字段和步长由同一Ty交给原生代码和布局查询。固定数组沿同一B布局模块计算步长与总大小。零分量元素保留原元素类型、数量及对齐，直接生成空标量坐标表。普通值固定数组的构造在原参数全部求值、类型和数量检查后，直接借用已有参数值装配实际寄存器、Proof及常量分量，不先按逻辑数量复制Value、Ty或参数容器。单个填充值只求值一次；逐项构造仍从左到右求值全部实参。没有结果分量时只交接原类型及原uniform／constant信息，不重复追加空结果；N=0仍求值和检查填充值。拥有构造、借用来源及最后资源释放继续由原所有者负责。数组下标仍先求值并完成原类型及有效性检查；选中元素没有逻辑分量时，直接按原类型、基底和访问权限交接空位置投影，不生成没有载荷消费者的索引偏移、地址、装载或写入。下标的副作用、越界诊断和真实资源生命周期保持。动态临时数组索引已完成原下标有效性检查后，由原materialize_array物化实际存储并捕获一次输入Proof；同一OwnedBinding的place交给原位置／读取入口，proof交给原选择事实入口，不对同一值再次完整捕获。向量不经该数组物化，保留自身的一次捕获。选择只为实际结果分量形成所选Proof。零分量元素直接交回空Proof并保留原路径，不构造没有结果消费者的逐元素候选及条件并图；数组与下标的真实求值、副作用、类型、边界、权限和资源寿命保持。借用字段查询只交接值本体内实际address／view位置，不追随引用的子存储。固定数组逻辑长度为零或元素类型没有借用叶时，直接交接空字段结果，不按逻辑数量重复展开空查询；真实借用字段继续按原元素及字段顺序交接。资源路径查询同样在原类型不拥有资源时直接交回空结果，不按数组数量重复寻找不存在的资源；真实dataset路径继续按原变体、字段及元素顺序交接，原模型和最后释放保持。`view` 与 `array` 分别保存已有引用元素和内联数组布局；`dataset`保存已绑定的TypeName元素引用，描述值仍为8字节、对齐4。Node记录通过dataset<Node>拥有子节点时，Node布局不会继续内联另一份Node；真正访问元素才由原World解析同一名义类型。直接按值内联自身仍没有有限布局。
+
+带载荷变体与result共用B类型布局模块。编译器将已绑定各分支的最大载荷大小和对齐交给B。B从四字节判别字和载荷对齐确定整个类型的对齐，并为最大载荷计算自然尾部大小。判别字位于零偏移，所有分支的载荷从同一对齐位置开始。Ty保存总大小、对齐和实际分量，构造、模式提取、字段查询及资源访问沿同一Ty读取载荷位置。布局生成在compiler功能内完成，运行库直接消费已生成的Ty和对象中的布局。
 
 B源语言通过size_of<T>()与align_of<T>()读取同一Ty的大小和对齐，结果是usize编译期常量。原expected_storage完成具体类型及dataset包装，泛型／const闭合后仍沿原类型服务；查询不构造对象、不执行owned释放，也不生成运行时节点或布局表。dataset查询其描述值，view查询其引用值，owned保持载荷布局，实际存储仍归Frame／blcompute。float3的大小12、对齐16与array<float3,2>的大小32各保留原语义。
 
@@ -370,7 +385,7 @@ address与handle、u64保留不同类型身份；其8字节大小、8字节对�
 
 CPU的unsafe_function显式把外部address解释为cfn签名，function_address取得同一原地址；普通B参数、结果、记录／数组和模块保留签名。函数签名以原TypeName保存已绑定的名义引用，函数地址本体保持8字节；原World先完成真实布局，再验证签名闭包，实际调用才取得完整参数／返回布局。记录因而可以通过函数签名自引用或互引用，按值接收或返回记录也不改变地址大小；直接按值嵌入自身仍拒绝。类型、const与usize／isize别名保持原规范身份。普通.h／.b签名比较也直接使用World::type_reference：接口先经原泛型／const代入，再与实现消费同一类型身份；不另写按拼写递归的比较入口。标量同义名与同一名义引用的合法限定写法保持相同，真实类型、形状和函数值合同仍区分，记录引用不因签名比较提前展开布局。原TypeName已识别的纹理及加速结构直接交接资源引用身份，纹理格式标记不走普通名义类型解析；固定资源数组仍沿原array求值形状并递归同一资源身份，维度、格式和访问保持实际合同。B源码的value(args...)通过原Call产生实际间接调用，目标先于实参求值，字段、数组元素和返回表达式也可作目标；调用消费原Proof已知非零或requires nonzero前提，不插入运行时判空分支。真实签名、已装载代码及最后消费者前存活仍由外部来源负责；函数值的非零输入前提与条件输出写在cfn签名后，使用argument0起的位置名；静态命名、外部和间接调用借用原合同的同一视图，实际已求值输入沿原Nonzero选择／prove满足前提，入口沿原resolve／assume取得事实；实际返回值与Proof／Position继续交接初始化。TypeName和CFunctionType的contracts向量保存同一份输入／输出元数据，条款顺序／重复统一，模块常量绑定真实类型和值，不另造函数定义、运行时初始化标志或资源所有者。唯一Construct分派保留第一次真实Ty，cfn交给原值构造器，普通聚合沿原打包路径；函数地址没有记录字段，不按空记录构造。具体合同的声明与执行共用原运算类型规则，声明类型闭合时检查完整表达式及根bool，不依赖真实调用来触发检查；泛型在原实例化闭合后消费同一规则。字面量按原运算统一身份；浮点谓词已交接初始化，声明已按语义匹配。明确C ABI的B定义可形成直接原生入口；需执行上下文的回调与可保留代码／状态寿命继续建设。Result与一般变体的宽载荷沿原条件图保留完整非零关系；实际标签选择后，重组取得同一次载荷的许可，零值、其他分支及改写后内容保持原前提。
 
-源码节选：`crates/blanguage/src/function_types.rs:101`。
+源码节选：`crates/blanguage/src/function_types.rs:99`。
 
 ```rust
     pub(crate) fn c_function_type(&self, name: &TypeName, source: &Source, span: Span, module: &str, imports: &[String]) -> crate::Result<Ty> {
@@ -472,12 +487,12 @@ Windows x64在原调用区为间接目标留一个独立槽，准备实参前保
         };
 ```
 
-循环写入预分析借用`check/effects/sources.rs`中的原声明、词法绑定与泛型实例，取得本次函数值签名和完整实参类型；resize与take_last的返回仍是原元素类型、动态形状的拥有dataset，array<T,N>构造由原TypeName／World取得完整元素和长度；view<T>构造沿同一元素TypeName的view属性交给原World，取得与实际构造相同的完整view类型，再交给原泛型推导。own(value,F)由user_owned::user_owned_function解析原静态F，user_owned_type沿原World产生完整owned<T,F>；make_user_owned与Scope::call共用这两个生产者，实际上下文、载荷求值、pack及释放仍归原消费者。原generics::specialize消费同一类型，不重新求值实参、不为预分析增加值流或类型表；写范围仍进入原effects消费者。数值回边分析消费同一份已收集的写入及其源调用，不重复生成写图，不按未知函数名一律清空其他位置的事实。普通while的U32局部／引用头事实在原loop_writes内先由NumericEffect／Proof生产，再供未来写选择及IR条件读取，原正文入口不再为同一标量重算。NumericEffect沿实际赋值Proof组合点值，无写分支保留入口；嵌套while在实际条件阻止回绕时保留顺序关系，Scope沿原源片段读取真实祖先拥有者及各轮头事实。LoopWrites的body_bounds只是本次分析到正文入口的一次静态输出；条件为真后while_loop取走区间，交给正文即释放，不复制资源或保存运行轮次。for游标、元素及其他分量继续原实际消费者，break／seek和真实条件写按原效果交接。
+循环写入预分析借用`check/effects/sources.rs`中的原声明、词法绑定与泛型实例，取得本次函数值签名和完整实参类型；模块const按声明所属模块及其导入解析类型，形状表达式沿原入口求值，初始化与位模式由原常量求值交接。resize与take_last的返回仍是原元素类型、动态形状的拥有dataset，array<T,N>构造由原TypeName／World取得完整元素和长度；view<T>构造沿同一元素TypeName的view属性交给原World，取得与实际构造相同的完整view类型，再交给原泛型推导。own(value,F)由user_owned::user_owned_function解析原静态F，user_owned_type沿原World产生完整owned<T,F>；make_user_owned与Scope::call共用这两个生产者，实际上下文、载荷求值、pack及释放仍归原消费者。原generics::specialize消费同一类型，不重新求值实参、不为预分析增加值流或类型表；写范围仍进入原effects消费者。数值回边分析消费同一份已收集的写入及其源调用，不重复生成写图，不按未知函数名一律清空其他位置的事实。普通while的U32局部／引用头事实在原loop_writes内先由NumericEffect／Proof生产，再供未来写选择及IR条件读取，原正文入口不再为同一标量重算。NumericEffect沿实际赋值Proof组合点值，无写分支保留入口；嵌套while在实际条件阻止回绕时保留顺序关系，Scope沿原源片段读取真实祖先拥有者及各轮头事实。LoopWrites的body_bounds只是本次分析到正文入口的一次静态输出；条件为真后while_loop取走区间，交给正文即释放，不复制资源或保存运行轮次。for游标、元素及其他分量继续原实际消费者，break／seek和真实条件写按原效果交接。
 
 
 变体继续使用共用的4字节物理分量。一个64位整数或函数地址非零，只能说明两个半字至少一个非零，不能把两个半字都标成非零。生产者把这条析取放进原标签Condition，快照身份沿原输出／模块合同交接。
 
-源码节选：`crates/blanguage/src/check/bounds.rs:1932`。
+源码节选：`crates/blanguage/src/check/bounds.rs:1939`。
 
 ```rust
     pub(super) fn retain_payload_nonzero(&mut self, payload: &Value, offset: u32) {
@@ -502,7 +517,7 @@ Windows x64在原调用区为间接目标留一个独立槽，准备实参前保
 
 一般变体的标签不是bool。编号3和5都非零，但属于不同分支；原Condition以零／非零分区并保留准确数值范围。整数比较消费已有标签条件一次，递归比较只生产自身关系，不重复挂接条件图。
 
-源码节选：`crates/blanguage/src/check/bounds.rs:3159`。
+源码节选：`crates/blanguage/src/check/bounds.rs:3166`。
 
 ```rust
     pub fn comparison(op: Comparison, a: &Value, b: &Value) -> Self {
@@ -521,7 +536,7 @@ Windows x64在原调用区为间接目标留一个独立槽，准备实参前保
 
 重组只查询实际覆盖的完整整数分量：假定它们全部为零，与当前真实路径矛盾，才取得完整值非零。窄切片不继承更宽来源的非零信息；没有新的运行时判空或另一份载荷状态。
 
-源码节选：`crates/blanguage/src/check/bounds.rs:1920`。
+源码节选：`crates/blanguage/src/check/bounds.rs:1927`。
 
 ```rust
     pub(super) fn nonzero_bytes(&self, offset: u32, size: u32, path: &Clause) -> bool {
@@ -541,7 +556,7 @@ Windows x64在原调用区为间接目标留一个独立槽，准备实参前保
 
 类型引用只绑定原声明和const数值；它不会提前展开被引用记录。完整Ty在原World中产生，validate_type_references沿函数签名、字段、变体、数组及dataset元素的同一引用闭包检查合法性。一次查询已经消费的同一具体类型不反复展开，未知、非法C签名或直接按值递归仍由原规则拒绝。stored_borrows与cleanup_requirements另按真实存储查询借用和静态F前提；签名或泛型实参中出现某种类型，不代表当前值存储了该类型的资源。
 
-源码节选：`crates/blanguage/src/frontend.rs:953`。
+源码节选：`crates/blanguage/src/frontend.rs:973`。
 
 ```rust
     pub(crate) fn validate_type_references(&self, ty: &ir::Ty, source: &Source, span: Span, module: &str, imports: &[String], consumed: &mut BTreeSet<String>) -> crate::Result<()> {
@@ -873,7 +888,7 @@ Frame已经持有原数据和有效域关系，观察不需要再建一张根表
 
 datasets还保留这份原容器的len和capacity，不复制槽、生成统计表或改写拥有者。对非零尺寸D，两者乘`size_of::<D>()`分别得到已初始化槽跨度和原Vec可用槽容量；D内部的dataset载荷另由其原memory查询，不能与槽字节混算。len包含None空槽，容量尾部仍未初始化；零尺寸D的槽字节为零，Vec的usize::MAX容量也不代表实际字节分配。这些值不表示分配器账单、OS页或整个Frame内存。
 
-源码节选：`crates/blcompute/src/bindings.rs:109`。
+源码节选：`crates/blcompute/src/bindings.rs:119`。
 
 ```rust
     pub fn datasets(&self) -> &Vec<D> {
@@ -994,7 +1009,7 @@ macro_rules! store {
 
 公开入口由 `crates/blanguage/src/lib.rs` 导出，源码装入实现位于 `crates/blanguage/src/frontend.rs`。公开接口 `compile` 编译入口模块，`compile_entry` 选择具体入口，`check` 允许只检查函数库，不要求伪造一个算法入口。
 
-源码节选：`crates/blanguage/src/frontend.rs:131`。
+源码节选：`crates/blanguage/src/frontend.rs:158`。
 
 ```rust
 
@@ -1031,7 +1046,7 @@ pub fn compile_entry_with_modules(
 
 A导入B、B又导入A可以形成合法函数闭包。模块装入与按值布局递归、常量求值环不是同一种关系，不能仅因import成环就拒绝整个模块。
 
-源码节选：`crates/blanguage/src/frontend.rs:573`。
+源码节选：`crates/blanguage/src/frontend.rs:599`。
 
 ```rust
     if let Some(name) = import
@@ -1051,7 +1066,7 @@ A导入B、B又导入A可以形成合法函数闭包。模块装入与按值布�
 
 **自己走一遍。** A和B都导入C会复制一份C吗？不会，同一来源表保持模块身份。若记录按值包含自身，为什么仍须拒绝？那是无法形成有限布局的类型递归，归类型布局所有者处理。
 
-源码捕获、编译上下文与产物各自有唯一所有者。Compiler及其clone共享活动CPU预算，独立实例／函数／阶段按真实依赖并行；build_graph固定本次B源码输入。入口映像与COFF按声明及实现依赖复用；无关实现变化保持产物，实际依赖变化重新编译。缓存命中不证明冷编译成本降低。
+源码捕获、编译上下文与产物各自有唯一所有者。Compiler及其clone共享活动CPU预算，独立实例／函数／阶段按真实依赖并行；build_graph固定本次B源码输入。B沿接口和可选实现的原语法借用名称字节，按区分大小写的字节顺序归并直接导入。构建图把该列表和源码对一同固定，装入器与本模块各声明共享同一结果。单独装入沿同一B算法产生直接导入。已编译对象继续从自己的公开接口交接导入，实际文件读取、导入路径、声明装入及依赖身份由原入口负责。入口映像与COFF按声明及实现依赖复用；无关实现变化保持产物，实际依赖变化重新编译。缓存命中不证明冷编译成本降低。
 
 native_function::Module由Builder、CheckedFunction和模块编译入口按值交接，唯一持有同一编译的类型／program目录；原finalize同时处理这些program，经Finalized把目录移交应用／模块产物。application::Context只缓存本函数Frame参数寄存器；普通函数独立形成Context，调用者留在原Builder，declaration、domain与CheckedFunction返回不再搬运它。真实Frame、设备与完成仍归blcompute；已链接范围沿原目录和RangeWork实际入口取得私有Frame；源码闭合SDK从同一Finalized取得资源包，由原ProgramImage、缓存及算法DLL交接到一次代码绑定，实例继续复用原Frame。源码完整交付、已编译obj／lib输入及原错误消费分别沿C-027.35.4.2.2.3.2.2.2.2.1／.2与C-020.5.2.4.2.2.2.2。
 
@@ -1059,7 +1074,9 @@ native_function::Module由Builder、CheckedFunction和模块编译入口按值�
 
 ### 4.4 统一函数怎样落到不同执行范围
 
-源语言以返回类型、名称和参数定义函数。第一章的 `void seed`、`void scale` 与普通值函数共用定义与名称解析；`parallel` 显式表达数据域，`on cpu／gpu／compute` 声明可用目标。`execution.rs` 沿实际函数体和调用闭包推导 Invocation、Domain、Host 参与要求，它们是编译事实，不是用户另写的函数类别或运行时许可。frontend的原名称查询以NameResolution保留Missing、Unique与Ambiguous，只在本次查询中交接；resolve_name按原可见性消费候选，取得唯一名称时直接移动它，不生产候选Vec再克隆。实际普通调用对歧义报告错误，内建选择只接受Missing；记录构造等存在性分类直接判断非Missing，不把unique投影失败当作无声明；预分析保留词法上下文职责，原build中普通函数及记录名的引用摘要同样区分缺失与歧义，不改变对象或执行ABI。
+源语言以返回类型、名称和参数定义函数。第一章的 `void seed`、`void scale` 与普通值函数共用定义与名称解析；`parallel` 显式表达数据域，`on cpu／gpu／compute` 声明可用目标。`execution.rs` 沿实际函数体和调用闭包推导 Invocation、Domain、Host 参与要求，它们是编译事实，不是用户另写的函数类别或运行时许可。B的名称查询以原NameResolution交接Missing、Unique与Ambiguous。bootstrap/names.b执行限定名、本模块优先、直接导入及可见性和歧义判定，普通值／记录／类型集合共用同一算法。Rust的names.rs只借用原声明键、所属模块和公开属性，持有本次唯一候选缓冲，并在同步调用内复制实际命中的键作为原结果；无需为每个候选分配名称或另建目录。原构建依赖继续记录本次查询及其结果。实际普通调用对歧义报告错误，内建选择只接受Missing；记录构造等存在性分类直接判断非Missing，不把unique投影失败当作无声明；预分析保留词法上下文职责，原build中普通函数及记录名的引用摘要同样区分缺失与歧义，不改变对象或执行ABI。
+
+B按原名称字节对接口与实现一次配对，并保留两边的首个同名位置。装入器按声明顺序核对函数体和签名，从配对取得可见性，并把接口节点交给同一函数定义。普通函数和泛型实例通过该节点核对实际类型。已编译接口继续提供自己的公开声明和参与合同。
 
 调用选择沿原World／Declarations取得局部、本模块与唯一可见声明，既有owned_record_call及实际泛型实例继续确定原构造和函数。resize、take_last、own、into_inner的资源行为由原builtin_returned在普通调用选择之后处理；Scope::call的类型推导及原写效果／长度推导保持同一目标，普通同名函数不制造取尾输出或dataset增长关系。资源初始化、移动、F和Frame最后释放仍由原所有者承担，不新建符号表、试调用或第二份状态。多可见候选被当作无声明的独立缺口仍沿Issues C-053，不把本轮普通绑定优先写成歧义已修复。
 
@@ -1142,9 +1159,9 @@ Rust入口拥有Vec，按源码n字节最多n个非空token加EOF的数学上界
 
 ### 5.4 稳定种子怎样参与正式构建
 
-源码生产者的build.rs默认调用已安装独立稳定发行的bc；后续代通过BLINK_BOOTSTRAP_SDK明确选择独立上一代SDK，原内部研发资料用-BootstrapSdk只向本轮Cargo交接实际输入，不改系统安装。选定的bc分别生成B词法、泛型前瞻与链接字符串解码、对象元数据与栈字段读写、符号绑定、COFF物理／逻辑读取、对象写出与归档生成的无Frame标准COFF对象，再由同一次blink生成静态库并链接进正式编译器。种子VERSION的原共享读句柄保持到全部编译与归档结束，新工具写工程target。发行者把同次构建的静态库交给源码SDK，并在包Cargo中声明build-sdk.rs作为消费入口；消费者持有本包VERSION读取同源固定库，写入自己的原OUT_DIR后链接，输入缺失直接交回I/O错误，不重新调用种子。compiler关闭时不读取引导库或生成编译器身份；installed不决定生产／消费角色。两个入口共用同一身份实现，以实际原生库、源码、有效Cargo配置及Rust工具链决定身份。编译器运行时直接调用已编入的B代码，原C ABI与运行资源职责保持。标准COFF描述物理容器；Blink模块合同、嵌入执行归档、导入绑定及根工厂数据由原Blink链接阶段解释并形成最终原生输入。无Frame引导对象的C ABI静态消费与含资源模块的完整交接分别核对；普通C入口的实际调用闭包需要Frame时仍按现行B263交回，资源ABI的根Frame输入和寿命另由真实消费者持有。
+源码生产者的build.rs默认调用已安装独立稳定发行的bc；后续代通过BLINK_BOOTSTRAP_SDK明确选择独立上一代SDK，原内部研发资料用-BootstrapSdk只向本轮Cargo交接实际输入，不改系统安装。选定的bc分别生成B词法、泛型前瞻与链接字符串解码、对象元数据与栈字段读写、符号绑定、COFF物理／逻辑读取、对象写出与归档生成、语法存储、名称解析、类型布局和标量常量运算及数值转换等引导模块的无Frame标准COFF对象，再由同一次blink生成静态库并链接进正式编译器。种子VERSION的原共享读句柄保持到全部编译与归档结束，新工具写工程target。发行者把同次构建的静态库交给源码SDK，并在包Cargo中声明build-sdk.rs作为消费入口；消费者持有本包VERSION读取同源固定库，写入自己的原OUT_DIR后链接，输入缺失直接交回I/O错误，不重新调用种子。compiler关闭时不读取引导库或生成编译器身份；installed不决定生产／消费角色。两个入口共用同一身份实现，以实际原生库、源码、有效Cargo配置及Rust工具链决定身份。编译器运行时直接调用已编入的B代码，原C ABI与运行资源职责保持。标准COFF描述物理容器；Blink模块合同、嵌入执行归档、导入绑定及根工厂数据由原Blink链接阶段解释并形成最终原生输入。无Frame引导对象的C ABI静态消费与含资源模块的完整交接分别核对；普通C入口的实际调用闭包需要Frame时仍按现行B263交回，资源ABI的根Frame输入和寿命另由真实消费者持有。
 
-词法扫描、泛型尖括号前瞻、C ABI／PE链接字符串解码、对象元数据及栈字段读写、对象符号选择与重定位绑定、标准COFF结构读取／字节写出、逻辑节映射／COMDAT关联／重定位Target恢复及静态归档格式生成与读取、独立普通应用PE格式布局与字节写出、已选COFF节的分组／对齐／符号／栈／重定位地址及载荷组合，以及源语法节点／子项／文字的存储、增长与最后释放由B接管；其余对象语义／合同及栈记录生成、独立链接的符号选择／合同检查、共享机器重定位及宿主／执行运行库／DLL路径、归档输入I/O、最终语言对象拥有容器及合同内部恢复、归档目录容器、成员抽取、其余语法构造／解析算法、检查、IR、后端及执行框架仍由Rust实现。新工具可重编同一B引导模块；完整编译器两代自举及GPU参与编译继续待完成。
+词法扫描、泛型尖括号前瞻、C ABI／PE链接字符串解码、对象元数据及栈字段读写、对象符号选择与重定位绑定、标准COFF结构读取／字节写出、逻辑节映射／COMDAT关联／重定位Target恢复及静态归档格式生成与读取、独立普通应用PE格式布局与字节写出、已选COFF节的分组／对齐／符号／栈／重定位地址及载荷组合，源语法节点／子项／文字的存储、增长与最后释放，以及直接导入归并、接口与实现的函数配对、名称与可见性查询、记录、固定数组及带载荷变体与result的字节布局、有限类型与const实参组合、泛型实例名义身份生成和已知标量的常量运算及数值转换由B接管；其余对象语义／合同及栈记录生成、独立链接的符号选择／合同检查、共享机器重定位及宿主／执行运行库／DLL路径、归档输入I/O、最终语言对象拥有容器及合同内部恢复、归档目录容器、成员抽取、其余语法构造／解析算法、检查、IR、后端及执行框架仍由Rust实现。新工具可重编同一B引导模块；完整编译器两代自举及GPU参与编译继续待完成。
 
 语法存储按现行职责由B模块持有，原解析、声明、实例和检查消费者直接读取同一存储。B模块唯一持有源节点、模块内子项索引和自有文字，Source借用保留原字节范围，增长后按索引重新取得视图。声明表和各实例共享只读源定义；实例保留原instantiate已经产生的类型／const绑定，检查与IR生成按实际绑定解释源引用，删除Definition／Function深克隆及逐节点写回。必要的静态使用检查、作用域、错误位置及来源保持，实例实际代码／IR仍各自拥有。TypeName.canonical及规范化OutputConstant的Ty、bits、GeneratedOrigin属于原语义合同／IR，runtime codec继续恢复原语义值和编码，不附带编译器／种子依赖。只有真实新语法才写B结果；只为调用检查入口而构造的辅助Function／Return树退出。阶段名称和for范围沿原输入根、同一实例的u32 const绑定及模块const解释，直接交接原Root和名称来源；共享源节点不改写，运行期范围与未知名称保持原诊断。节点编号不代替结构比较，Expr的Span不参与原相等规则。语法、实例绑定与生成／语义结果各沿实际最后消费者释放，完整交接以原台账状态为准。
 
@@ -1158,7 +1175,7 @@ Rust入口拥有Vec，按源码n字节最多n个非空token加EOF的数学上界
 
 语法树把这种关系保存下来。树中节点回答“做什么”，子节点回答“对什么做”。它比原始字符串更适合检查、重写和代码生成。
 
-![算式、token 与语法树](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-ast.svg)
+![算式、token 与语法树](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-ast.svg)
 
 *图 6-1：词法得到顺序单元，语法建立嵌套关系。树上的位置表示运算优先级，不表示硬件线程。*
 
@@ -1391,7 +1408,7 @@ impl Owner {
 
 ### 7.2 标量与记录怎样统一
 
-源码节选：`crates/blanguage/src/ir.rs:324`。
+源码节选：`crates/blanguage/src/ir.rs:349`。
 
 ```rust
     pub fn scalar(s: Scalar) -> Self {
@@ -1421,7 +1438,7 @@ Scalar明确描述各数值类型的实际大小与对齐：窄整数为一／�
 
 “同一个函数能处理不同类型”有两种很不同的实现：运行时判断类型，或者编译前形成具体实例。Blink 当前主要采用后者。
 
-源码节选：`crates/blanguage/src/generics.rs:11`。
+源码节选：`crates/blanguage/src/generics.rs:42`。
 
 ```rust
 #[derive(Default)]
@@ -1442,6 +1459,10 @@ impl Bindings {
 ```
 
 `Bindings.types`把类型形参映射到实际类型，`Bindings.values`保存实际const整数。每个实例引用同一B源定义，检查、调用、合同和IR生成按自己的绑定解释原名字，不复制正文或逐节点改写源树。`T(value)`沿原实例读取完整实际类型：builtin使用原值构造，记录、固定数组及拥有记录使用原类型构造和资源交接；类型预分析与写入分析读取同一目标。
+
+原World解析各类型集合并保留实际名义成员，const允许值直接读自同一B语法存储。`bootstrap/instance_domain.b`使用同一个下标数组遍历类型列与const列，最后一列先变化；`generics::for_each_combination`按当前行选择类型和const值，直接交给`generics::instances`与`frontend::validate_types`。无参数交付一空行，开放形参在取得实际实参时进入原绑定。暂存空间由各自的有限值域和一行实参决定，检查仍覆盖所有实际组合。
+
+实例的名义名称也由同一B模块生成。原限定基名、有序类型名和u32 const值经同步借用交入，B计算精确字节数并写入最终名称，const使用完整十进制表示。函数实例、名义记录、两类实参推导和拥有dataset元素析构沿同一个出口读取名称；大小写及嵌套名保持。Rust只持有原绑定及最终String，不先把const转成字符串或为拼名克隆类型名。临时字节视图随同步调用结束，不成为第二份类型或身份状态。
 
 例如一个宽度为四的固定数组与宽度为八的固定数组，存储、循环形状或协作工作量可能不同。把宽度在编译期确定，后端就能计算实际布局；代价是可能产生多个实例，编译量与代码体积也会增加。
 
@@ -1487,7 +1508,7 @@ impl Access {
 
 原子操作能让某次访问不可分割，但不会自动消除算法顺序依赖；独占访问则从一开始避免多个实例争用同一输出位置。选择哪一种，取决于真实数据关系。
 
-![独占位置与共享访问](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-ownership.svg)
+![独占位置与共享访问](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-ownership.svg)
 
 *图 8-1：普通并行写沿当前元素的身份分开。读取其他元素需要合法只读来源；共享修改必须具有相应原子语义。*
 
@@ -1542,9 +1563,9 @@ impl Access {
 
 CPU应用还可以用`dataset<T>(length,F)`逐项接收拥有元素。静态F在每个实际下标产生一份完整元素，元素的子dataset仍由原Frame持有；生成只保存元素载荷和子资源元数据，子资源实际位于CPU或GPU与此分别处理。长度已证明为零时没有元素消费者，`dataset<T>(0)`无需生成器；显式提供生成器仍检查真实签名但不调用，正长度或未知长度仍要求逐项产生拥有值。空序列沿原初始化与Frame关系交接，不建立假元素或第二拥有状态。退出时，检查器沿逆序元素读取调用原静态释放F，再释放外层存储，整份移动或返回不会复制拥有者。
 
-普通函数接收dataset时，元素的子资源位置来自实际输入。DataPayload::loop_compatible沿同一Data的ownership、Residency及elements递归交接实际生命周期，OwnedValue、ApplicationData和DataReference复用这一资源树查询。Use::At与已知一侧CPU／GPU的Use::Same沿原infer生产输入要求；equal_under的同一条件比较同时服务原输入要求生产与最终位置查询。canonical、local及调用采用复用scoped_indices按原资源深度绑定ElementIndex，保存真实选择；数值／借用失效继续重建其值模型，资源位置沿原拥有树交接，实际拥有赋值仍交接新位置。原位置合同用Field与Elements区分字段和共同元素，沿同一Data.elements遍历参数、实参和返回闭包；Elements不是元素零。记录、固定数组和活动变体中的子资源分别交接，空集合及非活动载荷不产生虚构来源，未知也不能当作CPU。原静态F、显式传输及真正的内容读取消费相应位置，Frame仍是唯一物理资源所有者；对象／归档保存的是同一编译合同，没有新增机器参数或运行时拥有表。普通只读借用的内部机器参数为32字节、对齐8：root:u64在偏移0、length:u32在8、stride:u64在16、offset:u32在24。原DataPayload.root的Scalar区分真实地址和Frame句柄；元数据与真实载荷消费相同来源。应用通过Frame::storage_address纯查询当前地址，CPU范围直接消费原绑定；GPU驻留数据只取length不等待或下载，读取载荷仍需原CPU位置合同。GPU设备地址不能被CPU解引用，借用和派生view仍保持到最后真实消费者。CPU范围消费已闭合被调函数的CPU／GPU位置合同；明确on cpu的同源普通函数在CPU范围沿原native_declaration／native_call编译和调用，Compute共享函数保持原内联选择；CPU范围中的已有view可按原长度关系复制或切片，非零起点使用真实64位步长；不要求额外application上下文，存储与最后消费者仍由原拥有者持有。view构造从原借用描述符取得真实步长，切片和装载消费同一表示，不再由域接口推断元素连续性。普通位置的requires contiguous仍由原合同负责；完整Frame资源操作仍沿原独立缺口推进。
+普通函数接收dataset时，元素的子资源位置来自实际输入。DataPayload::loop_compatible沿同一Data的ownership、Residency及elements递归交接实际生命周期，OwnedValue、ApplicationData和DataReference复用这一资源树查询。Use::At与已知一侧CPU／GPU的Use::Same沿原infer生产输入要求；equal_under的同一条件比较同时服务原输入要求生产与最终位置查询。canonical、local及调用采用复用scoped_indices按原资源深度绑定ElementIndex，保存真实选择；数值／借用失效继续重建其值模型，资源位置沿原拥有树交接，实际拥有赋值仍交接新位置。原位置合同用Field与Elements区分字段和共同元素，沿同一Data.elements遍历参数、实参和返回闭包；Elements不是元素零。记录、固定数组和活动变体中的子资源分别交接，空集合及非活动载荷不产生虚构来源，未知也不能当作CPU。原静态F、显式传输及真正的内容读取消费相应位置，Frame仍是唯一物理资源所有者；对象／归档保存的是同一编译合同，没有新增机器参数或运行时拥有表。普通只读借用的内部机器参数为32字节、对齐8：root:u64在偏移0、length:u32在8、stride:u64在16、offset:u32在24。原DataPayload.root的Scalar区分真实地址和Frame句柄；元数据与真实载荷消费相同来源。应用通过Frame::storage_address纯查询当前地址，CPU范围直接消费原绑定；GPU驻留数据只取length不等待或下载，读取载荷仍需原CPU位置合同。GPU设备地址不能被CPU解引用，借用和派生view仍保持到最后真实消费者。CPU范围消费已闭合被调函数的CPU／GPU位置合同；明确on cpu的同源普通函数在CPU范围沿原native_declaration／native_call编译和调用，Compute共享函数保持原内联选择；CPU范围中的已有view可按原长度关系复制或切片，非零起点使用真实64位步长；不要求额外application上下文，存储与最后消费者仍由原拥有者持有。view构造从原借用描述符取得真实步长，切片和装载消费同一表示，不再由域接口推断元素连续性。普通位置的requires contiguous仍由原合同负责；完整Frame资源操作仍沿原独立缺口推进。编译期Output的函数、返回／写回角色及字段路径按原身份交接；调用、输出换名和元素下标变换直接从原映射生成新的arguments与bindings，实参绑定只重建arguments并保留原bindings。新结果只复制实际保留的字段，不先克隆随后被替换的递归资源位置及数值映射；原条件、下标深度和位置求解继续沿同一所有者。
 
-原B实参到ABI实参的关系直接归同一CallArgument。函数有返回结果且written、written_stage或written_data中有实际输出位置时，native_call才构造供原outputs::guards消费的临时output_value；没有输出位置的普通调用不提前投影这份返回Proof。真正返回模型仍由原translate_returned交接，实际输出的条件、初始化与资源借用保持原职责。原native_call的源码调用完成点只属于传入真实实参AST的原调用：实际IR调用与写回输出完成后，先推进该源码点，再结束参数临时拥有者。生成的静态F、dataset初始化及归约调用没有原调用AST，不因共用诊断span推进外层源码状态；各自实际调用、来源及资源释放继续原职责。源码完成点不由生成调用代替，函数退出及资源完成继续归原所有者。拥有值进入释放时，原入口沿实际拥有子树／位置及完整dataset拥有者取得该点仍留在caller的view借用；原递归只消费这份借用与本树尚未执行F的关系，资源叶不再重复查询caller的view借用，真实游标／位置借用仍沿原入口检查。借出dataset内容和结束整个dataset拥有者分别交接；整树F随实际拥有者进入原释放树，内容投影仍保留真实外部消费者。拥有值的原Transfer沿真实存储位置交接分量；尚未落存储的整份OwnedValue以原完整类型及全部SSA寄存器对应同一实际值，再交给已有omitted与retained_component结束自身借用。其他绑定、未交付字段及真实后续F仍保持原借用。旧内容的F和资源仍由原释放路径结束，新输出写回同一位置，共同Data.elements不承载调用期间的局部未初始化状态；未交付字段F、跨元素F及已保存外部地址继续参与借用检查。运行时下标的固定拥有数组沿原Position::Indexed与Presence选择条件交接实际分量；调用者借用的原来源边只在未交付该分量的条件下保留，所选旧树继续原F与资源释放。不能将所有候选元素同时视为已交付，也不能省略未交付字段、跨元素F或已保存的外部地址。普通值元素的cleanup在原model只产生空借用，data入口直接交回，不先查询转移归属；非清理读取、静态F及嵌套拥有资源继续沿真实消费者交接。资源叶只消费已交付的实际释放树；原位置写回和作用域出口在原拥有者处结束对应状态，不按合流Data.root身份横向改写其他绑定，未选中元素保持原拥有与最后释放。ArgumentOrigin区分隐式Frame和被调B参数的零基序号／名称；原调用的Expr切片仅沿现有路由临时借用，在原native_call生产处取得真实Expression位置及上下文，向量引用分量共享材料，零分量保留参数关系。生成调用没有原实参语法时位置为空，其他C／运行库／域包装默认没有本叶材料，不从调用位置或寄存器猜补。Frame裁剪、克隆和原重映射处理同一记录；不重求值、不保留AST、不改变必要编码或实际资源完成。详见[实参与CallArgument](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md#普通调用b实参与实际callargument的来源)。
+原B实参到ABI实参的关系直接归同一CallArgument。函数有返回结果且written、written_stage或written_data中有实际输出位置时，native_call才构造供原outputs::guards消费的临时output_value；没有输出位置的普通调用不提前投影这份返回Proof。真正返回模型仍由原translate_returned交接，实际输出的条件、初始化与资源借用保持原职责。原native_call的源码调用完成点只属于传入真实实参AST的原调用：实际IR调用与写回输出完成后，先推进该源码点，再结束参数临时拥有者。生成的静态F、dataset初始化及归约调用没有原调用AST，不因共用诊断span推进外层源码状态；各自实际调用、来源及资源释放继续原职责。源码完成点不由生成调用代替，函数退出及资源完成继续归原所有者。拥有值进入释放时，原入口沿实际拥有子树／位置及完整dataset拥有者取得该点仍留在caller的view借用；原递归只消费这份借用与本树尚未执行F的关系，资源叶不再重复查询caller的view借用，真实游标／位置借用仍沿原入口检查。借出dataset内容和结束整个dataset拥有者分别交接；整树F随实际拥有者进入原释放树，内容投影仍保留真实外部消费者。拥有值的原Transfer沿真实存储位置交接分量；尚未落存储的整份OwnedValue以原完整类型及全部SSA寄存器对应同一实际值，再交给已有omitted与retained_component结束自身借用。其他绑定、未交付字段及真实后续F仍保持原借用。旧内容的F和资源仍由原释放路径结束，新输出写回同一位置，共同Data.elements不承载调用期间的局部未初始化状态；未交付字段F、跨元素F及已保存外部地址继续参与借用检查。运行时下标的固定拥有数组沿原Position::Indexed与Presence选择条件交接实际分量；调用者借用的原来源边只在未交付该分量的条件下保留，所选旧树继续原F与资源释放。不能将所有候选元素同时视为已交付，也不能省略未交付字段、跨元素F或已保存的外部地址。普通值元素的cleanup在原model只产生空借用，data入口直接交回，不先查询转移归属；非清理读取、静态F及嵌套拥有资源继续沿真实消费者交接。资源叶只消费已交付的实际释放树；原位置写回和作用域出口在原拥有者处结束对应状态，不按合流Data.root身份横向改写其他绑定，未选中元素保持原拥有与最后释放。ArgumentOrigin区分隐式Frame和被调B参数的零基序号／名称；原调用的Expr切片仅沿现有路由临时借用，在原native_call生产处取得真实Expression位置及上下文，向量引用分量共享材料，零分量保留参数关系。生成调用没有原实参语法时位置为空，其他C／运行库／域包装默认没有本叶材料，不从调用位置或寄存器猜补。Frame裁剪、克隆和原重映射处理同一记录；不重求值、不保留AST、不改变必要编码或实际资源完成。详见[实参与CallArgument](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md#普通调用b实参与实际callargument的来源)。
 
 源码节选：`crates/blanguage/src/check/view_liveness.rs:144`。
 
@@ -1637,9 +1658,9 @@ fn retained_component(borrow:view::Borrow,component:usize,omitted:&BTreeMap<usiz
         };
 ```
 
-普通函数的CallParameter沿同一原记录携带compiler专用参数来源，实际种类由CallParameterKind表达；隐式Frame与真实形参分开，Source形参保留声明序号、名称、实际实例与原Parameter起点，合成形参只借用原生成触发。FunctionBody::parameter_inputs按真实种类只读分段原inputs，向量引用展开共享来源，零分量为空输入；Frame省略直接移除同一参数和输入。参数JSON增加origin及input_registers，原codec只编码种类与类型／访问，运行编码和代码不承载来源。这里只说明逻辑IR输入，最终机器寄存器／栈仍归后端映射。详见[形参与IR输入](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md#普通函数形参与ir输入的来源)。
+普通函数的CallParameter沿同一原记录携带compiler专用参数来源，实际种类由CallParameterKind表达；隐式Frame与真实形参分开，Source形参保留声明序号、名称、实际实例与原Parameter起点，合成形参只借用原生成触发。FunctionBody::parameter_inputs按真实种类只读分段原inputs，向量引用展开共享来源，零分量为空输入；Frame省略直接移除同一参数和输入。参数JSON增加origin及input_registers，原codec只编码种类与类型／访问，运行编码和代码不承载来源。这里只说明逻辑IR输入，最终机器寄存器／栈仍归后端映射。详见[形参与IR输入](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md#普通函数形参与ir输入的来源)。
 
-值形参中的固定数组和含数组聚合在原array.rs::materialize_array_bindings接收物化职责，再由共用materialize_array逐分量写入原local slots形成新Local；materialize_array_bindings在按值参数实际绑定处调用现有read_only形成ReadOnlyLocal。存储分配与绑定权限分别由原生产者负责。ArrayParameterStore只分类这些原StoreLocal；表达式、局部绑定、取址、普通／外部实参与拥有／view暂存仍用同一算法并保持原来源。真实参数的Param.span通过Parameter语法锚点保留原定义、特化及内联上下文，当前范围只是起始令牌；合成参数只借用已有生成触发。零长值及被优化消除的存储不因观察补回，必要运行编码、ABI和最后资源消费者保持。详见[数组形参物化来源](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md#数组形参物化storelocal的生成来源)。
+值形参中的固定数组和含数组聚合在原array.rs::materialize_array_bindings接收物化职责，再由共用materialize_array逐分量写入原local slots形成新Local；materialize_array_bindings在按值参数实际绑定处调用现有read_only形成ReadOnlyLocal。存储分配与绑定权限分别由原生产者负责。ArrayParameterStore只分类这些原StoreLocal；表达式、局部绑定、取址、普通／外部实参与拥有／view暂存仍用同一算法并保持原来源。真实参数的Param.span通过Parameter语法锚点保留原定义、特化及内联上下文，当前范围只是起始令牌；合成参数只借用已有生成触发。零长值及被优化消除的存储不因观察补回，必要运行编码、ABI和最后资源消费者保持。详见[数组形参物化来源](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md#数组形参物化storelocal的生成来源)。
 
 check/application.rs中的DataPayload.elements只描述所有已初始化元素共同成立的Returned／Proof。unknown_element_model和template_returned只读原Ty／Returned／Proof，按字段、固定数组及变体的字节位置投影同一资源树，不把逻辑分量编号交给真实寄存器表，也不发射载荷转换。模板描述物理值和拥有形状，不制造CPU或GPU位置事实；真实分配、形参及已编译调用的实际来源分别交给原Data和驻留合同。不透明写使相交内容事实失效后，未知后代仍保持未知，不能由CPU控制位置推定它位于CPU；后续访问继续消费原CPU／GPU位置要求。变体以u32字打包时，一个字不等于其中的窄字段，两个字也不等于一个宽值；只有相同布局与标量的数值事实才直接保留，view来源继续交接。真实活动载荷仍由原variant_payload在取得实际SSA值后解码。局部元素及祖先身份在每份模型自身作用域中重绑定，共同合同使用声明DatasetContent输入身份，不表示不同元素的数值相等；实际装载按本次已生成寄存器实例化所选分量的共同数值身份，保留共同范围／非零条件及原资源／view借用来源。不同下标的数值比较与分支消费各自真实值。元素写入、函数返回及独立对象／归档把同一事实交给真实消费者。地址字段的后续显式读取与实际静态F共同约束来源寿命，原位置的初始化和CPU调用内存效果继续沿原合同交接。真正的拥有形参在入口捕获本次机器输入的父值数值来源，整体返回继续交接该快照，不从返回模型旧寄存器重建未知来源。它不是每个运行时元素另建的拥有对象或释放表。
 
@@ -1681,7 +1702,7 @@ sequence::push仅在原h／b声明cleanup(value, data.length == 4294967295)，�
 
 返回子资源view或地址时，原Borrow源图的Element节点记录父来源、原类型资源字段路径和已求值的实际元素Operand；Parameter在原身份之外保存共同输入族的祖先选择，普通输入不带元素投影。Borrow::select_elements只实例化这些模型索引，源快照不由目标序数重新解释。Borrow.resources取得实际子资源；Borrow.owners同时沿父拥有关系取得最后消费者依赖。普通载荷写入由writable_storage将原Place::ApplicationElement.resource直接交给require_view_unborrowed，沿同一Borrow与原Requirement::Unborrowed检查实际子资源；低层application_address仍消费其既有identity到data_borrow关系。拥有交接／覆盖／传输／释放继续消费各自对应关系，活动子view不会冻结无关的父head字段，也不会让父存储提前释放。stored_element_borrow沿原element_owner_bindings、bind_element_resource_borrows及element_scope_bindings逐层把所选view的ElementComponent／ElementParent借用经Borrow::at_call交接到真实父资源；不将局部身份视为函数全局资源，也不整体过滤内部借用。普通载荷写和子资源覆盖因此消费同一活动来源。普通inout返回子view时，resource_borrow直接消费真实根已有的借用，不把物理装载寄存器重复加入资源来源；finish_return沿实际Dataset／OwnedValue输出调用原owned_resource_borrow收集完整拥有子树。Borrowed写回根以原输入身份命名，其存储副本沿同一bindings交接；真实拥有输出仍用原输出位置。capture_element_model收口时，close_stored_resources沿本次原元素绑定重定位EC／EP，再保留原物理来源；进入子dataset时使用同一element_scope_bindings，不把父层名字套到子层。Source::Projection只记录当前dataset元素的字段投影，Source::Element表示进入真正子dataset；Borrow::element消费同层Projection并组合字段，跨dataset仍保留嵌套Element。application_reference_value交出真实投影，element_input_bindings选择同一实参字段模型，因此返回view、写回模型、兄弟字段写和父释放消费同一真实路径。原条件、循环、记录／数组和源码缺席模块交接这同一来源，返回的只读地址不能升级写权限。父拥有资源可与其子view一并放入拥有聚合返回；局部父资源若没有一并交付，引用不能逃逸。这些关系只在原编译期图和对象合同中交接，不增加运行时拥有表、资源副本或第二释放链。
 
-CPU借用描述符的原步长表示也由application_reference_value交接：布局步长为U32而参数需要U64时，原Cast只拓宽数值表示，不改变实际字节步长。该指令用DatasetBorrowStrideCast交接生成来源，触发复用原SourceSite；已经U64的跨函数转交继续直传。view步长由application_stride_parts用同一生成原因交接低／高U32，24字节view保留原地址、长度和完整64位步长；CPU寻址与切片不按元素Ty重建固定步长。Projection根Proof、storage_address、字段偏移与stride的Proof／constant／uniform各保持原职责，来源材料只归原IR及按需快照，不进入必要运行编码，也不为观察保活转换。接口细节见[CPU借用描述符步长来源](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md#cpu借用描述符步长cast的生成来源)。
+CPU借用描述符的原步长表示也由application_reference_value交接：布局步长为U32而参数需要U64时，原Cast只拓宽数值表示，不改变实际字节步长。该指令用DatasetBorrowStrideCast交接生成来源，触发复用原SourceSite；已经U64的跨函数转交继续直传。view步长由application_stride_parts用同一生成原因交接低／高U32，24字节view保留原地址、长度和完整64位步长；CPU寻址与切片不按元素Ty重建固定步长。Projection根Proof、storage_address、字段偏移与stride的Proof／constant／uniform各保持原职责，来源材料只归原IR及按需快照，不进入必要运行编码，也不为观察保活转换。接口细节见[CPU借用描述符步长来源](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md#cpu借用描述符步长cast的生成来源)。
 
 直接写`rows[i].values.length`、在原范围成立时索引、构造view或取得只读地址，同样进入原只读模型。application_reference从声明可见的字段取得实际Place，view_place则接收临时生产者已经求出的dataset字段位置；二者共用owned_records::application_place_reference。该入口按实际存储所有者恢复原资源：普通拥有槽使用原候选树，Frame字段使用application_owned_argument读取实际Data.elements及所选元数据，不先读取整个父记录，不复制、移动或重新拥有子dataset。类型查询只识别声明可见的位置，实际资源恢复统一消费这个Place。for的拥有记录元素游标由Binding::Owned持有原ApplicationElement位置。read_expression_type直接查询这个位置的Ty，read_aggregate的Name分派复用application_owned_argument，按实际资源来源与布局经materialize_element装载一次元数据；原OwnedValue::borrow／unpack_record交接共享子资源，直接子遍历与read dataset形参消费同一来源。它不建立新拥有绑定，不改变普通复制、移动和释放。原下标只求值一次。子元数据是实际位置的一次装载，不是env中的独立拥有资源；view、原生调用与地址转换直接消费原Data.root.proof的借用来源。
 
@@ -1760,7 +1781,7 @@ Scope的Local::Inferred继续沿原词法limit查询初始化表达式；dataset
     }
 ```
 
-源码节选：`crates/blanguage/src/check/effects/sources.rs:107`。
+源码节选：`crates/blanguage/src/check/effects/sources.rs:113`。
 
 ```rust
         if name=="dataset" && let Some(explicit)=explicit {
@@ -1908,13 +1929,13 @@ Scope的Local::Inferred继续沿原词法limit查询初始化表达式；dataset
     }
 ```
 
-预分析初始化未知，真实读参数在原require_application_reference_initialized完成后交接事实，write参数继续原输出位置／初始化分支。
+预分析初始化未知，真实读参数在原require_application_reference_initialized完成后交接事实，write参数继续原输出位置／初始化分支。residency::argument保留实际父存储的驻留，再按DataReference投影从原共同元素模型选择子树，用形参的Elements路径交接子资源驻留；按值参数传空字段路径，遍历整个元素模型。
 
 源码节选：`crates/blanguage/src/check/native_function.rs:852`。
 
 ```rust
                 Argument::ApplicationData(mut data) if p.ty.dataset&&p.access==Access::Value=>{
-                    residency::argument(&mut locations,index,&mut data);
+                    residency::argument(&mut locations,index,&mut data,&[]);
                     self.require_same(&ty,&data.ty,span)?;
                     self.require_application_initialized(&data,span)?;
                     self.native_dataset_shape(p,d,data.count,span)?;
@@ -2130,6 +2151,8 @@ assign_owned_proof同时消费直接ApplicationElement和动态Indexed.locations
     }
 ```
 
+拥有记录中的 `task<T>` 字段持有自己的拥有状态。字段移出时，`Ty::has_owned_presence` 让原拥有树在这一层结束旧字段的拥有与初始化，同时将任务交给新拥有者。显式等待消费该拥有者，记录清理只处理仍然拥有的字段。再次取出同一个已移动的任务字段会报 B227。
+
 try提前交付Err时，外层赋值或调用已经取消，临时位置与实参借用没有未来消费者。finish_return先检查返回值、write输出及真实借用，再从原argument绑定中结束非拥有临时值；原ApplicationData和OwnedValue中仍有拥有权的临时值继续交给release_application_data，按原顺序调用静态F和释放资源。正常继续的右值仍保持借用，错误返回也不免除输出初始化或允许局部view逃逸。它修正原临时消费者的结束时机，不增加取消协议、状态或释放表。
 
 
@@ -2198,6 +2221,8 @@ CPU以`view<T>(source,start,end)`借用半开元素区间。原入口依序求�
 看到 `if (i < data.length)`，人知道条件成立的分支中 i 小于该长度。编译器也需要保存这种知识，才能判断 `data[i]` 是否有效。
 
 同样，整数除法要知道除数不为零。这里的知识不是无限强的数学证明器，而是沿当前路径维护的有限事实。
+
+值事实的capture、函数返回与输出身份绑定各直接构造自己的唯一Proof：capture从原Value按实际寄存器构造ranges、nonzero、origins与conditions各一次，domains、views及稀疏数值地址关系按原样交接；returning从原Value重建conditions后沿原环境与路径合取；output_bound从原数值地址关系绑定实际输出身份，其余来源、域、借用及条件继续沿原变换。各接点只复制仍需保留的字段，不先复制随后被重建覆盖的字段；来源、范围、已知位、条件、借用与地址各归原事实所有者，不增加快照、缓存或第二套状态。
 
 源码节选：`crates/blanguage/src/check/bounds.rs:24`。
 
@@ -2328,7 +2353,7 @@ pub(crate) struct Interface {
 
 普通tile读取与整数tile_reduce_sum共享这一来源数值查询；求和逐分量消费整个允许输入集合的数值包络与当前有效长度的已知范围，在数学整数中形成总和界，再由原整数模区间算法解释真实位宽及有符号回绕。不能按互不相交输入片段分别假定所有元素取同一片段，也不把某一元素的身份、路径或借用传给总和。结果只在原Proof.ranges中交接，现有模块合同及原索引消费者直接使用；u32逐值在0至1且有效长度至多W时取得0至W；当同一已发布值的真实非零位置还给出数量上界K时，整数求和进一步与非零逐值贡献的总和界相交，不把普通输入的有界数值当作逐lane坐标。F32／F64 tile_reduce_sum复用同一来源与Proof.ranges，将有限输入集合的包络及有效长度上界N交给原浮点区间所有者。原finite与集合输入共用finite_ranges及次正规数解释；最多N−1次非单位元加法的舍入因子(1+ε)^(N−1)按指数位以原有向端点乘法计算；ε为F32的2^-23或F64的2^-52，最小正规数与最大有限值同样消费实际Scalar，覆盖实际线性／树形顺序及允许的次正规清零，不能直接用理想实数的输入界乘长度替代。单元素保留单位元范围，非负／非正输入保留真实符号；结果向外舍入并包含两种零的位模式。只有能建立所有中间加法有限时才交出有限结果区间，不能由最终相消推定中间不溢出；未知、NaN／无穷或无法建立中间有限性的输入保持未知，不限制合法程序或增加运行保护。其他归约／exclusive扫描及尚无共同输入事实的协作参数继续按原Issues对应缺口推进。原IR、CPU／GPU归约顺序、指令、同步及Frame资源所有者保持；不增加运行检查、事实表、发布缓存、格式标签或ABI。分支、重叠及未知写继续沿原模型合流／撤回，prefix、稀疏选择和不同长度的部分覆盖不冒充全体保证；部分整数原子store／exchange、compare_exchange的desired及min／max候选，沿原写效果与未写元素可能保留的旧共同值求并；已知范围或相同逻辑目标可交接后继CPU／GPU，未知写或未闭合的其他RMW撤回。该摘要不作为atomic_load或RMW返回值的稳定读事实，不表示全体命中或完整初始化；原内存序、实际字节、完成和资源拥有者保持。
 
-write_place的非循环ApplicationElement在真实write_application_place、initialize与assign_owned_proof之后，按原sources交接受影响资源；for_statement仍接收for_loop经leave_loop移交的原LoopWrites，在真实Loop之后按原storage／locals与unknown_storage选择已完成写的资源。两者共用complete_application_writes，只选择仍可用、明确在CPU的原U32 Frame绑定，刷新同一Data.elements后交给complete_application_elements；原U64地址不取得Frame。DatasetWriteComplete对应实际赋值或原for语句，循环不在迭代体逐次发布，initial递归展开不重复发射；失败右值、return及原错误退出不进入相应正常完成点。该入口只发布原模型已成立的共同数值，部分写不冒充全覆盖，不扫描元素或恢复已撤回Prefix；没有第二份写集合、Frame、资源表或完成状态。
+write_place的非循环ApplicationElement在真实write_application_place、initialize与assign_owned_proof之后，按原sources交接受影响资源；for_statement仍接收for_loop经leave_loop移交的原LoopWrites，在真实Loop之后按原storage／locals与unknown_storage选择已完成写的资源。两者共用complete_application_writes，从仍可用且已知在CPU的原U32 Frame拥有者选择写入对应的共同事实。嵌套dataset沿原记录、数组或变体投影定位，按实际值或存储读取句柄和长度，再由complete_application_elements发布该位置的Data.elements。U64原始地址沿其实际借用位置交接。DatasetWriteComplete对应实际赋值或原for语句，循环不在迭代体逐次发布，initial递归展开不重复发射；失败右值、return及原错误退出不进入相应正常完成点。该入口只发布原模型已成立的共同数值，部分写不冒充全覆盖，不扫描元素或恢复已撤回Prefix；没有第二份写集合、Frame、资源表或完成状态。
 
 普通数据游标和数值下标的静态共同数值由for_loop交给同一application_iteration_elements，在原自然出口及各实际break出口交接。application_iteration_elements消费LoopContext.continues中各LoopState.env的原游标Binding::Owned.proof，合流原数值区间、域和条件数值，并通过原application_indexed_proof交接同一IR未写路径的已有输入关系。原Proof::constrain_common_ranges合取同一分量的条件范围，原OwnedBinding与written合同继续提供实际调用结果；IR查询不替代这些生产者。自然出口env沿原element_owner_bindings翻译仍有效的外部来源，迭代内局部身份不再保留。已成立的u32同一数值沿原Upper(来源,0)成为非严格上界，原完成代码继续处理其实际数值。无本层seek且不是独立initial首轮时消费；零起点完整覆盖的自然出口采用实际各轮结果，部分范围、首轮展开后的剩余循环及break合流原入口与真实normal／broken写结果，保留未遍历值的共同保证，不能按非零起点跳过。initial首轮不冒充全体覆盖；break沿原exits交接，return与失败没有自然完成。application_iteration_elements在原数值模型与IR事实合流之后，消费application_iteration_interference，沿同一ApplicationLoads与实际继续状态查询其他下标写对此前元素的影响；干扰作用于最终合流结果，不能在随后约束时重新引入被破坏的保证。ApplicationElement写把实际SSA右值的已有事实交给原Clause，直接游标与数值游标消费同一事实源。原始借用地址按实际split／offset指令恢复根、下标、步长和字段偏移；只读查询原指令，不重新求值或生成地址。真实CallReference可提供原当前写位置，闭合普通B的写效果只有局限于实际引用extent时才作为当前位置写，dataset或未知／越界字节写不作此推定；仍共用原Module::writes_only_references，原读取快照也消费该准确含义。原update_application_contents按真实字段字节位置更新同一Data.elements，兄弟字段不重写。没有额外AST解释、IR循环、运行状态、运行期扫描或第二份模型。标量引用函数的真实完整遍历写沿原LoopWrites及CPU驻留要求完成Frame字段交接；静态模型与运行完成分别成立。显式数值下标从原LoopContext入口选择同长资源，与数据游标共用application_iteration_elements及原entry／continues／exits；数据游标仍交接真实Binding::Owned及字段投影，数值下标仍沿实际IR写结果生产共同事实。实际ApplicationElement写将已求值右值的事实交到原Clause；ApplicationLoads按原地址、步长、字段字节和当前游标查询实际StoreIndexed，沿原If／Scope／Continue解释各继续边最后覆盖的值；起始Proof直接来自原输入元素模型，实际StoreIndexed的SSA值沿原Proof::capture保存已有条件数值，If用本次真实condition合流，未写分支保留相应原输入关系。非当前下标的重叠写会影响此前各轮元素，须同时并入最终可能值；字节不对齐、调用或其他未知写不能用当前字段右值代替。这里共用原写别名分析，bounds::scoped_proof只把同一个path_proof的查询作用域显式传入；临时Proof随本次查询结束，不保留存储值历史。publish_iteration_elements统一把数据游标与下标生产者结果交回原natural及各实际break出口的Data.elements，真实完成继续原Frame入口，无新IR、寄存器或运行表。普通write／inout dataset形参的完整共同模型由finish_return沿原ReturnExit／written保存，native_call原DataReference模型消费不再以元素拥有资源为条件；written_data继续只负责初始化。returned_storage按实际root／length的Scalar、宽度及对齐投影，U64借用地址不缩成U32 Frame句柄，不增加机器输出参数。apply_application_dataset_model在原参数环境仍可查询时，沿普通记录分量及原拥有载荷投影／替换同一Data.elements；部分覆盖仍做旧新合流。publish_iteration_elements交接仍有效来源的CommonRange，Proof::at_call在原Clause和输出Proof中只继承同Scalar纯索引不等式与共同数值，不把Sum／Offset／Computed或Length精确身份当作共同范围。原循环发布选择已有非平凡条件，Proof::assign_elements同时保留已由原出口绑定关闭的真实共同输入origins、数值conditions及范围／域；不复制views／addresses，跨Stage继续由原element_facts裁剪路径及局部身份，数值、来源与借用各按自身合同交接；同一普通输入的真实身份可在原调用映射中代入实际算术Proof，逐元素局部来源仍被原绑定关闭。源码缺席的obj／lib、转发调用与源码SDK消费同一输出，公开格式及运行ABI保持。嵌套CPU循环对仍存活外层游标字段的纯覆盖，沿原条件IR、entry、真实继续边与自然出口交接；零次分支按入口事实求值，循环头读取的新值和回边值保持各自时点。完整遍历消费路径约束后的原Proof，原存储／干扰查询递归嵌套Loop，其他下标的真实写仍影响全体结果。私有字段完成调用只更新Frame元数据；显式upload／download转移存储并保持逻辑载荷，ApplicationLoads::call_memory_writes按原运行库ABI识别这两类实际语义，不把它们作为其他资源的任意载荷写。实际GPU计算、普通写调用、跨下标覆盖及未知外部写仍进入原干扰查询；位置与地址存活继续由原拥有者约束。条件通过地址写兄弟字段的数值精度仍见原Issues对应叶项。普通引用写在实际完整循环结束后，沿原LoopWrites及已成立的CPU驻留要求交给同一Frame；部分路径不制造全体完成。native_call在真实普通调用之后，把同一written模型和原已求值实参快照交给complete_application_elements，再更新调用者模型；原read_only效果确认无实际写时省去该重复完成。完成输入为实际DataReference，U32根是原Frame身份，U64原始地址不发布Frame事实；原application_reference_offset交接声明字段列或Host借用的动态前缀。字段描述保留相对偏移，私有complete函数增加实际offset参数；dll/source.rs包装在本次同步借用内组合两段偏移，lower_sdk_resources按相同frame／root／offset／数值输入次序直接生成原生blink_complete_field参数。原factory／resize／loop完成共用该字段映射；公共C入口、BLCO89／BLRI51、Frame定义和唯一关系集合保持。原Call失败展开阻止后续完成，DatasetCallComplete仅交出对应真实生成原因，不保存第二份状态。complete_application_elements从原闭合model.proof.origins直接消费已有Register，原Builder.registers确定其真实u32类型，并交给原字段完成候选；read临时实参因此使用原已求值SSA，不重读存储或另存环境快照，逻辑元素槽不作为机器值。原字段参数合并及完成ABI不变。循环头读前事实继续C-021.1.4.5.4.2；静态推导与运行完成分别成立。
 
@@ -2370,7 +2395,7 @@ CPU顺序循环的写范围从实际位置产生。for_loop先建立将被正文
 
 共同模型的regs是元素槽号，不能当成外层真实IR寄存器。每次写回沿原capture_element_model已经使用的规则补齐ElementComponent身份；即使赋值或合流撤回了旧来源，后续路径细化也只消费当前元素身份，不会把槽四误读成旁边另一个数组长度的寄存器四。这里没有新的身份表或寄存器：
 
-源码节选：`crates/blanguage/src/check/application.rs:4003`。
+源码节选：`crates/blanguage/src/check/application.rs:4032`。
 
 ```rust
                 updated.proof.origins.resize_with(updated.regs.len(),Vec::new);
@@ -2382,7 +2407,7 @@ CPU顺序循环的写范围从实际位置产生。for_loop先建立将被正文
 
 全局目标本身可以是借用输入，其真实根与长度和拥有资源进入同一element_owner_bindings。元素归属先使用原DataReference已经确定的唯一当前根；其余来源及真实嵌套关系，沿活动LoopContext已有映射查询各层作用域，不另造别名状态：
 
-源码节选：`crates/blanguage/src/check/application.rs:3600`。
+源码节选：`crates/blanguage/src/check/application.rs:3629`。
 
 ```rust
         let owner=view::resource_borrow(data);
@@ -2397,7 +2422,7 @@ CPU顺序循环的写范围从实际位置产生。for_loop先建立将被正文
 
 若一条分支知道 `i∈[0,3]`，另一条知道 `i∈[0,7]`，两条路汇合以后只能共同保证 `[0,7]`。如果只有一条路径知道除数非零，汇合后也不能无条件保留非零。
 
-源码节选：`crates/blanguage/src/check/bounds.rs:1279`。
+源码节选：`crates/blanguage/src/check/bounds.rs:1286`。
 
 ```rust
         self.nonzero = (0..width)
@@ -2410,7 +2435,7 @@ CPU顺序循环的写范围从实际位置产生。for_loop先建立将被正文
 
 非零要求两条路径都成立，范围容纳两侧可能的值。域关系保留共同上界：一侧精确等于界时取非严格关系；一侧最大值不大于另一侧最小值时，也保证后者已有的上界。末尾端点可用于切片，直接索引仍须严格小于长度。
 
-源码节选：`crates/blanguage/src/check/bounds.rs:1454`。
+源码节选：`crates/blanguage/src/check/bounds.rs:1456`。
 
 ```rust
     pub(super) fn common(a: &Value, b: &Value, choice: Option<&Condition>, outputs: Option<&[Reg]>) -> Self {
@@ -2440,7 +2465,7 @@ CPU顺序循环的写范围从实际位置产生。for_loop先建立将被正文
 
 普通值与数值回边复用原合流。u32游标的无回绕单调递增把入口精确Offset放宽为Lower，仅保留相对下界。同宽无符号值的end>begin产生Upper，end-begin至少为一；减法按实际分量与来源快照消费正距离，并以该标量bit_mask限制结果，不受u32资源索引ABI限制，正差可作为非零除数。无符号零扩展到更宽无符号类型先沿原same_value保留输入数值来源及全部已有域，两个扩宽端点继续消费同一Upper；此前转换的实际截断宽度、符号填充终点及当前类型由同一CommonRange交接，不把完整链改写为起点直达终点的单次转换。目标改为有符号时，原模块范围使用不同顺序编码，转换仍交接正确范围；同宽或扩宽保留原整数零／非零条件，不把旧来源直接当作同编码输入。CommonRange保存原输入Scalar、实际保留低位Scalar、符号填充终点Scalar和当前Scalar；cast_domain在原域中追加转换并规整同一关系，at_call沿原ScalarRanges::cast取得目标的有序范围。非零和下标消费者直接使用该结果，不维护另一种仅非零依赖或私有中间寄存器。截断和符号／零扩展按实际位含义交接，缩窄后重新判定零，实际写入沿原写效果撤回；源身份映射直接由原map_domain承担，查询及比较不经转发入口。 同位宽符号往返保留原位模式关系；类型化共同范围经过实际转换后继续交接，缩窄或实际改写不沿用旧数值身份与算术域，有符号运算不套用无符号正差结论。固定形状与当前u32长度ABI的动态资源索引前提也交接数值上界，供初次加一的无回绕推导；这不规定永久长度上限。循环只继承入口与实际继续边共同的数值界，不恢复旧身份；seek结束当前路径并沿原继续边交接。普通循环沿原LoopState保留实际继续边，仍引用入口值的自然出口分量与这些回边交接共有数值。原LoopControl用入口的真实输入重绑定首个条件，分别保留零次与已经执行路径；当前变量被改写不冒充原输入快照。改变的数值身份沿原output_aliases和Clause合流，实际B写入后不继续使用入口常量或非零许可，已取出的SSA快照仍独立。view借用、Position初始化与资源所有权继续由原消费者处理，没有运行时出口标记、第二张图或另一份拥有状态。flow::check_application_loop和leave_loop消费同一回边；Ownership::loop_compatible直接交接两侧均为无条件Owned或均为Borrowed的已知配对，不构造常量Presence条件及异或再询问路径；条件拥有配对继续消费原Presence、循环输入代入及真实条件。LoopControl::bindings交接原入口值，数值合流只使用既有Proof与条件别名，不改静态借用或确定初始化。返回出口与选择表达式把同一实际条件交给原Proof::common，完整Ty及各分量事实只捕获并合流一次；Returned::join一次递归交接普通值、dataset长度、Data.elements、prefix、驻留及拥有payload的原实际条件。dataset根的数值、地址与身份保留原共同事实，根借用直接由两侧原resource_borrow沿Borrow::selected选支；该借用在同一原根Proof交给实际消费者。OwnedValue的值及payload在其原拥有模型内一次合流。选中可证明的外空继续按全称空集合满足共同前提，不制造元素或索引许可。uniform取两侧共有值，constant只保留相同常量；dataset与拥有载荷仍沿各自原模型交接。
 
-![条件与事实的合流](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-facts.svg)
+![条件与事实的合流](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-facts.svg)
 
 *图 9-1：条件内的知识属于该路径和实际值；合流时留下共同事实。重新赋值会产生新的内容身份。*
 
@@ -2494,7 +2519,7 @@ F32／F64乘法沿同一四角交接结果：F32仍消费精确的F64端点积�
 
 条件图可以很深。最后一个消费者结束时，释放动作本身也需要明确实现，不能让一长串父子节点依赖同样深的 Rust 调用栈。原 Clause 所有者沿引用计数迭代消费最后引用的节点：
 
-源码节选：`crates/blanguage/src/check/bounds.rs:2054`。
+源码节选：`crates/blanguage/src/check/bounds.rs:2061`。
 
 ```rust
 impl Drop for Clause {
@@ -2551,7 +2576,7 @@ r4 = r2 + r3
 
 这是解释用的简化 IR，不是导出文件的逐字内容。r0 等编号让每个结果有明确来源，却还没有决定占用 RAX、XMM0 或栈上的哪一处。把虚拟编号当成物理寄存器，后面就会觉得“怎么会有几百个寄存器”。
 
-源码节选：`crates/blanguage/src/ir.rs:1038`。
+源码节选：`crates/blanguage/src/ir.rs:1066`。
 
 ```rust
     Constant(Reg, Scalar, Bits),
@@ -2565,7 +2590,7 @@ r4 = r2 + r3
     StoreLocal(usize, Reg),
 ```
 
-源码节选：`crates/blanguage/src/ir.rs:1061`。
+源码节选：`crates/blanguage/src/ir.rs:1089`。
 
 ```rust
     Load {
@@ -2597,7 +2622,7 @@ r4 = r2 + r3
 
 ### 10.3 Stage 保存执行关系
 
-源码节选：`crates/blanguage/src/ir.rs:1268`。
+源码节选：`crates/blanguage/src/ir.rs:1296`。
 
 ```rust
 #[derive(Clone, Debug)]
@@ -2795,7 +2820,7 @@ pub enum ElementFact {
 
 源码明确检查 Map、相同域、相同前缀与筛选条件、没有要求保留的边界、没有跨元素依赖，也排除当前不能这样融合的 subgroup/tile 情况。不能只看到两个 parallel 就无条件合并。
 
-![阶段融合与跨元素依赖](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-fusion.svg)
+![阶段融合与跨元素依赖](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-fusion.svg)
 
 *图 11-1：同一元素的前后计算可组成一条流水；若第二阶段需要其他元素的完整结果，就必须保留相应阶段关系。*
 
@@ -3070,19 +3095,19 @@ fn retain_reuses(code: &mut [Inst], reuses: &mut Reuses) {
 
 有些源函数最终是“输入即输出、没有指令”。这时LocalInputForward只引用原ValueCode.inputs的零基位置及被删除读取，不伪造定义Inst；原entry_origin和根生成材料分别保持。Frame前缀在原finalize真正移除时，来源引用也随同调整，旧共享快照保持，零分量参数不制造输入。语法、数值、原控制与失效不改变，必要运行编码不携带这些compiler材料；降层新增输入读取沿后文的Stage根交接，写失效及合流事实仍按原独立职责推进，不把读取替代当作完整内存历史或运行观察。这些编译工具当前仍由Rust实现，B接管与自举分别记录。
 
-归约在后端降层时还会组合单位元、投影和合并函数。内核保留原Stage.operation中的值函数及其来源，Stage.code则已经是本次降层代码；原六角色向量和分区末尾描述它们实际如何接在一起。ReductionKernel::ir_json直接编码这些已有事实，AI无需从Stage JSON缺失的字段猜映射，也不增加一份拥有表。末尾是code的零基排他指令下标，向量是内核逻辑Reg；原输入来源的序号仍指向原ValueCode.inputs，不能把两套编号混成物理寄存器。调用者选择的project／identity、实际空分区和未采集的新传播事件分别理解，不把原函数仍有材料写成它又执行了一次。
+归约在后端降层时还会组合单位元、投影和合并函数。内核保留原Stage.operation中的值函数及其来源，Stage.code则已经是本次降层代码；原六角色向量和分区末尾描述它们实际如何接在一起。ReductionKernel::ir_json直接编码这些已有事实，AI无需从Stage JSON缺失的字段猜映射，也不增加一份拥有表。末尾是code的零基排他指令下标，向量是内核逻辑Reg；原输入来源的序号仍指向原ValueCode.inputs，不能把两套编号混成物理寄存器。调用者选择的project／identity、实际空分区和未采集的新传播事件分别理解，不把原函数仍有材料写成它又执行了一次。with_prelude向三个函数体分别提供入口的独立值流状态，返回的映射闭包只复制并持有实际需要的aliases；expressions、locals和memory留在入口及各函数体，六角色仍沿原Values::root归根，不让兄弟分区互相继承未执行的定义。
 
-统一纯值提取还保留这次移动本身的事实。原extract在同一纯操作匹配及all_operands统一性判断成功时，把Inst移到本内核入口，用ReductionUniformExtract交接retained原来源、提取前的Identity／Project／Combine分区、实际准许类别及uniform_operand_count。这个数量是当时操作数访问次数，种子可以为零，同一Reg重复访问也分别计；它不是性能收益或运行次数。原source_site独立保持，后续公共入口CSE沿原来源复用，可以从保留操作反查多个真实分区的提取，不从最终位置猜原角色。分支／循环内及非统一运算仍按原控制留在原处，查询不重跑编译或内核生成，不新增另一SSA图或uniform表。
+统一纯值提取还保留这次移动本身的事实。原extract以extract_if沿原顺序遍历，在同一纯操作匹配及all_operands统一性判断成功时，直接把本内核code中的原Inst及其Math.args移入entry；未选指令保留在原Vec及原顺序。在同一Inst上用ReductionUniformExtract交接retained原来源、提取前的Identity／Project／Combine分区、实际准许类别及uniform_operand_count。这个数量是当时操作数访问次数，种子可以为零，同一Reg重复访问也分别计；它不是性能收益或运行次数。原source_site独立保持，后续公共入口CSE沿原来源复用，可以从保留操作反查多个真实分区的提取，不从最终位置猜原角色。分支／循环内及非统一运算仍按原控制留在原处，查询不重跑编译或内核生成，不新增另一SSA图或uniform表。
 
 检查期的一元常量计算也在原生产点交接来源。unary_expr按原operators::unary、constant::unary完成计算后，只给这次constant_value新建的各Constant加UnaryConstantFold：真实运算与Scalar、输入／结果位模式、从零计的逻辑分量序号及总数。直接source_site保持，锚点expression共享同一原语法；后续原CSE／DCE及空Map删除继续携带这份事实，不为解释而保活操作或保存旧IR。环绕、窄位截断、浮点负零和NaN符号位均沿原规则。
 
 负数字面量由原negative_number直接定型，i32／i64最小值不能伪装成同型正数取负；单目加号没有实际运算，不制造折叠事件。模块const普通读取、阶段Root::Literal及输出契约沿下述实际结果交接；形状／编号整数求值的最终结果仍有独立来源缺口，不能因临时Builder有材料就宣称完成。材料仅compiler，查询沿原IR所有者与最后消费者，不进入运行编码；详细接口与真实缺口见语言规范及Architecture对应职责。
 
-模块const普通读取由原evaluate在临时Builder结束前取得已有变换的OperationOrigin，随原Ty／Bits返回ModuleConstantEvaluation；module_constant及具名输出条件的常量读取共用evaluated_constant，以原构造器建立相同结果及直接source_site，让各真实分量共享该材料。其constant保持实际常量全名，definition只在已有真实源码定义时存在，operations描述整个该次求值，不是每个结果的完整因果图。相邻分量若共享同一语法和变换材料，只交接一份，避免记录／向量常量的嵌套别名反复复制同一事实；没有另一追踪表或保存旧IR。嵌套常量、原DCE及空Map根继续交接既有事实，必要对象编码和运行资源不带这些材料。具名B／外部C条件的直接常量读取保留原空calls，普通读取保留原self.calls，求值上下文没有交换；签名绑定继续用原OutputConstant持有Ty／Bits，并在compiler配置共享可选generated_origin；字段／数组长度／变体选择及数值转换保留输入常量的求值材料，identity对已有类型化值直接克隆。PartialEq／Eq、排序、合同去重与codec仍只消费原Ty／Bits，来源不制造新签名身份；new构造与对象解码的来源为空，runtime-only配置没有该字段。条件convert共用evaluated_constant把既有材料交给原Constant及后续retained来源，不重求值或建表，也不把该材料当作投影／转换自身的完整因果图。阶段Root::Literal继续持有原Ty／Bits，并共享可选求值材料。stage_root具名模块const直接接收原evaluate；临时stage_expression取得本次新增Constant已有材料及结果实际引用的入口Constant材料，无关预装载不进入该次结果。非空事实形成StageConstantEvaluation，保存实际expression及operations；相邻共享事实与原模块const共用收集，不存Reg／来源表。Builder::roots共用evaluated_constant交给同一值IR，CSE／DCE和空Map根继续持有，不保活指令、阶段或临时Builder。这不是逐结果分量的完整因果图或全部输入谱系；整域调用现在直接接收Root已有求值材料，DomainCallLiteral原因保持，锚点分别共享原call语法与evaluation，原单源查询仍只解释调用；两成员各自以null表达材料缺失，统一表示不重求值或增运行参数。阶段if在所选body成功展开后，以StageIfSelection把原condition、实际value、已有evaluation、阶段早退returned及本次新增Stage／DomainCall的OperationOrigin交给原Program根；retained保留此前根及内层选择，空分支和无阶段早退也不丢选择。仅保存原来源，不存旧IR或未选body；阶段融合后的最终来源仍归原独立职责。整域FunctionBody的DomainEntry锚点以context保留原入口Definition／Syntax或null，以expansion共享完整展开根；单源查询只沿context。物理片段不继承完整展开根，DomainPartCall也只取入口context，避免把全域选择写给每段。空body及仅调用已编译域仍可从原入口取得实际选择，材料到最后IR消费者释放，不增运行参数、控制图或资源寿命。阶段for的原bound闭包各求值一次，以StageForBound保留原边界Expression、实际u32及已有evaluation；同一Program根的StageForExpansion交接原statement、counter、first／last、iterations及循环前retained。StageForIteration按实际index交接阶段早退、新Stage／DomainCall来源与本次body.expansion；原根在展开所有者内按作用域移动，之前迭代的根不会重复进入后续迭代。空／反向范围没有迭代，空body不造Stage，早退后不造后续迭代；内层if／for各归其真实迭代，最终机器映射仍沿原独立任务。整域入口复用DomainEntry.expansion，物理片段不继承全域根，不增运行状态、IR副本或调用链。整数结果仍按原形状／变体编号任务推进，Root持有不能代替这些实际消费者。stage_root的整值Name及stage_expression的整值Name成功结果以同一Root::reference_literal共享StageConstantReference：reference为本次真实读取，retained保留原求值／绑定材料。直接Constant.source_site仍按原生成职责保持，绑定沿generated_origin进入原CSE／DCE／空Map根、DomainCallLiteral.evaluation及if／for材料；普通引用不等于算术折叠。临时Builder同时接收原展开domain_path，SourceContext的定义、实例与inline关系保持，常量自身求值仍使用原定义上下文。别名结果可通过原StageConstantEvaluation.operations持有已有绑定，既不另加Root字段／来源表，也不保存旧IR或承诺所有复合表达式的输入谱系。
+模块const在声明作用域用一个临时Builder直接检查初始化体和结果类型。原evaluate在Builder结束前将实际OperationOrigin随Ty／Bits交给原Definition。常量定义持有本次World唯一的已检查结果，普通引用、合同、阶段及形状都消费它。对象与入口映像从采用的常量展开原直接构建输入，原名称、类型、实现和跨模块常量均参与增量身份；module_constant及具名输出条件的常量读取共用evaluated_constant，以原构造器建立相同结果及直接source_site，让各真实分量共享该材料。其constant保持实际常量全名，definition只在已有真实源码定义时存在，operations描述整个该次求值，不是每个结果的完整因果图。相邻分量若共享同一语法和变换材料，只交接一份，避免记录／向量常量的嵌套别名反复复制同一事实；没有另一追踪表或保存旧IR。嵌套常量、原DCE及空Map根继续交接既有事实，必要对象编码和运行资源不带这些材料。具名B／外部C条件与普通读取消费同一已检查声明；签名绑定继续用原OutputConstant持有Ty／Bits，并在compiler配置共享可选generated_origin；字段／数组长度／变体选择及数值转换保留输入常量的求值材料，identity对已有类型化值直接克隆。PartialEq／Eq、排序、合同去重与codec仍只消费原Ty／Bits，来源不制造新签名身份；new构造与对象解码的来源为空，runtime-only配置没有该字段。条件convert共用evaluated_constant把既有材料交给原Constant及后续retained来源，不重求值或建表，也不把该材料当作投影／转换自身的完整因果图。阶段Root::Literal继续持有原Ty／Bits，并共享可选求值材料。stage_root具名模块const直接接收原evaluate；临时stage_expression取得本次新增Constant已有材料及结果实际引用的入口Constant材料，无关预装载不进入该次结果。非空事实形成StageConstantEvaluation，保存实际expression及operations；相邻共享事实与原模块const共用收集，不存Reg／来源表。Builder::roots共用evaluated_constant交给同一值IR，CSE／DCE和空Map根继续持有，不保活指令、阶段或临时Builder。这不是逐结果分量的完整因果图或全部输入谱系；整域调用现在直接接收Root已有求值材料，DomainCallLiteral原因保持，锚点分别共享原call语法与evaluation，原单源查询仍只解释调用；两成员各自以null表达材料缺失，统一表示不重求值或增运行参数。阶段if在所选body成功展开后，以StageIfSelection把原condition、实际value、已有evaluation、阶段早退returned及本次新增Stage／DomainCall的OperationOrigin交给原Program根；retained保留此前根及内层选择，空分支和无阶段早退也不丢选择。仅保存原来源，不存旧IR或未选body；阶段融合后的最终来源仍归原独立职责。整域FunctionBody的DomainEntry锚点以context保留原入口Definition／Syntax或null，以expansion共享完整展开根；单源查询只沿context。物理片段不继承完整展开根，DomainPartCall也只取入口context，避免把全域选择写给每段。空body及仅调用已编译域仍可从原入口取得实际选择，材料到最后IR消费者释放，不增运行参数、控制图或资源寿命。阶段for的原bound闭包各求值一次，以StageForBound保留原边界Expression、实际u32及已有evaluation；同一Program根的StageForExpansion交接原statement、counter、first／last、iterations及循环前retained。StageForIteration按实际index交接阶段早退、新Stage／DomainCall来源与本次body.expansion；原根在展开所有者内按作用域移动，之前迭代的根不会重复进入后续迭代。空／反向范围没有迭代，空body不造Stage，早退后不造后续迭代；内层if／for各归其真实迭代，最终机器映射仍沿原独立任务。整域入口复用DomainEntry.expansion，物理片段不继承全域根，不增运行状态、IR副本或调用链。整数结果仍按原形状／变体编号任务推进，Root持有不能代替这些实际消费者。stage_root的整值Name及stage_expression的整值Name成功结果以同一Root::reference_literal共享StageConstantReference：reference为本次真实读取，retained保留原求值／绑定材料。直接Constant.source_site仍按原生成职责保持，绑定沿generated_origin进入原CSE／DCE／空Map根、DomainCallLiteral.evaluation及if／for材料；普通引用不等于算术折叠。临时Builder同时接收原展开domain_path，SourceContext的定义、实例与inline关系保持，常量自身求值仍使用原定义上下文。别名结果可通过原StageConstantEvaluation.operations持有已有绑定，既不另加Root字段／来源表，也不保存旧IR或承诺所有复合表达式的输入谱系。
 
 二元常量计算在原binary中区分两个真实生产路径：constant::binary完成已许可的普通运算，constant::divide完成原除数规则已许可的整数商余；两侧实际Value.constant及原计算成功共同决定是否产生BinaryConstantFold，不把之后的比较命题known_value混为同一事实。原结果Constant保持原寄存器、Scalar／Bits、source_site、literal和Proof；每个逻辑分量共享原触发表达式及操作拼写，记录有效输入／输出Scalar、两侧与结果位模式、输入广播下标／数量和输出下标／数量。原生成材料进入retained，生成步骤没有直接语法时expression仍为null，不从运算或范围补造源身份。来源沿原IR及CSE／DCE／空Map根和原模块／阶段结果接点继续共享，不留旧IR或另建求值／来源图；静态事实不等于实际指令数、运行次数或性能收益。形状／编号与Proof比较继续原独立任务。
 
-数值常量转换仍由原cast和constant::cast处理。成功物化的各Constant仅在该分量源／目标Scalar不同的时候附加CastConstantFold，保留原expression、逐分量源／目标类型、输入／结果位模式与逻辑分量下标／数量；混合记录不能复用首字段类型。相同Scalar的寄存器复用或混合结果中的同型物化不制造事件，不能常量求值的原Cast与位重解释保留独立职责。原literal、Proof、布局、source_site及数值行为保持，材料沿原IR与CSE／DCE／空Map、模块／阶段结果到最后查询消费者，不重算、保活或增加来源／执行状态；静态记录不是实际转换次数或机器成本。
+已知整数和浮点运算由`bootstrap/scalar_fold.b`计算。`check/constant.rs`把原操作、标量位宽和位模式交给B。整数除余由调用点证明除数非零后交接，带符号除余沿原标量符号扩展。浮点四则按f32或f64原精度运算，比较交出IEEE布尔结果，取负仅翻转符号位。结果回到同一常量、形状和Proof消费者，常量依赖仍在Rust。已知数值转换沿`constant::cast`交给同一B模块，源和目标按当前标量位宽及类别交接。整数到浮点只按目标精度舍入一次；浮点超出目标整数域时，原检查器收到不可折叠结果。成功物化的各Constant仅在该分量源／目标Scalar不同的时候附加CastConstantFold，保留原expression、逐分量源／目标类型、输入／结果位模式与逻辑分量下标／数量；混合记录不能复用首字段类型。相同Scalar的寄存器复用或混合结果中的同型物化不制造事件，不能常量求值的原Cast与位重解释保留独立职责。原literal、Proof、布局、source_site及数值行为保持，材料沿原IR与CSE／DCE／空Map、模块／阶段结果到最后查询消费者，不重算、保活或增加来源／执行状态；静态记录不是实际转换次数或机器成本。
 
 位重解释与数值转换分别表达。原bitcast在完整常量输入时，以同一组位模式生成目标Scalar的原Constant，并在同一接点交接BitcastConstantFold；expression沿该Constant的source_site，源／目标Scalar说明方向，bits只保存一份共同位模式，逻辑分量下标／总数说明向量位置。它不把NaN、负零或其他位模式解释为宿主数值，不另存相同的输入／结果bits。动态输入保持原UnaryOp::Bitcast；原类型／数量诊断、literal、布局及运行行为保持。动态bitcast_f32／bitcast_u32及bitcast_f64／bitcast_u64将原允许位集合按目标的真实数值次序重新形成区间。原浮点有序编码与原始位在实际符号位断点两侧分别单调，区间只在该断点切分并映射端点，不数值转换、不枚举输入位模式。源数值相等、条件、非零标志、资源索引及借用身份不跨类型复制；目标非零或有界性只能由重新形成的数值集合及原消费者取得。正负零保持两种位模式，NaN／无穷及其载荷不被删除，未知位集合仍不能取得有限浮点许可。结果只使用原Proof.ranges，字段／向量、共同元素及公开模块输出按原合同交接；不保存来源图、运行表或额外拥有者，不改变原UnaryOp::Bitcast、机器指令、数据布局、BLCO89／BLRI51或C ABI。材料沿原IR、CSE／DCE／空Map根、模块／阶段实际结果及查询快照，到最后IR消费者后释放，不增加求值、来源表、必要执行编码或保活；它不代表运行次数、完整输入谱系或最终机器映射。
 
@@ -3120,7 +3145,7 @@ impl ReductionKernel {
 
 同一读取还可能在后续降层才被消除。例如，循环内对local的写只出现在函数提前返回的路径，DCE删除这份无消费写；下一次值传播才知道循环后local仍是输入。原值函数仍保留先前阶段的读取，不能把新事实写回它，冒充原阶段已优化。原with_prelude在真实Inst来源交接后，将剩余真实输入读取交给本次kernel.stage.generated_origin。ReductionInputForward用left／right／source角色和零基逻辑分量引用原内核列表，不增加永久Reg表；无投影时source与right相同，合并读取仍归Right。u64的一项逻辑分量与物理存储字分别理解，缺少语法的真实生成读取仍保留空来源。
 
-源码节选：`crates/blanguage/src/optimize/invariant.rs:51`。
+源码节选：`crates/blanguage/src/optimize/invariant.rs:49`。
 
 ```rust
     let (binding, inputs) = value_flow::with_prelude(
@@ -3144,19 +3169,19 @@ impl ReductionKernel {
 
 观察写入要回到原指令和布局。StoreLocalIndexed已有base／len逻辑存储范围、index动态字节偏移寄存器、word静态字节偏移及value标量类型；它们与locals声明共同说明实际寻址，不能把完整逻辑范围当作一次实际写宽度。优化器locals缓存中的关系被删除，是内部分析维护，不能因此推定内存已改变或初始化丢失；把同一次缓存维护逐轮包进来源链，会重复描述内部实现。AI直接读取原访问和控制事实，临时分析状态沿原活跃所有者观察；真正消失、合并或替换的程序操作继续保留来源，两类职责分别处理。
 
-指针写与原子操作同样沿原IR查询。普通函数的地址合同收敛后，原apply_memory回填Pointer.aliases，现有JSON直接编码Local的逻辑base／len或Data绑定；优化器使用的正是这些别名，不另保存一份失效历史。原Atomic还保留操作、标量类型与内存序：Load不写，比较交换可能失败，清除分析缓存不能冒充已写内存。公开指令内容在Inst.kind及来源查询中，JSON由所属ValueCode／Stage／FunctionBody等容器提供；构造中尚未回填的空别名、静态Reg编号与未采集的运行地址／值分别理解。完整接口与边界见[语言规范](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md#指针与原子访问的既有别名事实)。
+指针写与原子操作同样沿原IR查询。普通函数的地址合同收敛后，原apply_memory回填Pointer.aliases，现有JSON直接编码Local的逻辑base／len或Data绑定；优化器使用的正是这些别名，不另保存一份失效历史。原Atomic还保留操作、标量类型与内存序：Load不写，比较交换可能失败，清除分析缓存不能冒充已写内存。公开指令内容在Inst.kind及来源查询中，JSON由所属ValueCode／Stage／FunctionBody等容器提供；构造中尚未回填的空别名、静态Reg编号与未采集的运行地址／值分别理解。完整接口与边界见[语言规范](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md#指针与原子访问的既有别名事实)。
 
-原生调用要同时查看Reference参数和Call.memory。前者给出原类型、访问及底层存储／字节投影，后者给出按值地址等额外内存影响；原Call::locals(true)消费两类可写Local范围，Read本身不成为局部写。普通函数合同闭合过程中，apply_memory沿同一memory_use重填Call.memory；失败清理等实际消费者结束后，由原模块最后交接撤去该编号，原SDK及JSON直接交接，不再保存一份缓存删除清单。静态范围、实际内存写入、外部实现信任及运行完成分别理解；完整字段及生命周期见[规范](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md#原生调用的既有局部访问事实)。
+原生调用要同时查看Reference参数和Call.memory。前者给出原类型、访问及底层存储／字节投影，后者给出按值地址等额外内存影响；原Call::locals(true)消费两类可写Local范围，Read本身不成为局部写。普通函数合同闭合过程中，apply_memory沿同一memory_use重填Call.memory；失败清理等实际消费者结束后，由原模块最后交接撤去该编号，原SDK及JSON直接交接，不再保存一份缓存删除清单。静态范围、实际内存写入、外部实现信任及运行完成分别理解；完整字段及生命周期见[规范](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md#原生调用的既有局部访问事实)。
 
-循环查询保留原condition代码、test逻辑寄存器和body代码，循环体为零次也不表示条件没有执行。Break／Continue作用于最近Loop，Exit只结束最近Scope；原嵌套结构与真实写操作、调用效果、指针别名共同给AI提供事实。原值流在入口沿同一visit／local_writes汇总可能写，停止沿用旧局部值；这是一轮临时分析，不另存written或缓存清理历史，也不能把某次迭代的值当循环后结果。真正消失／替换的操作来源及运行现场仍分别交接，详见[规范](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md#循环的既有控制与可能局部写事实)。
+循环查询保留原condition代码、test逻辑寄存器和body代码，循环体为零次也不表示条件没有执行。Break／Continue作用于最近Loop，Exit只结束最近Scope；原嵌套结构与真实写操作、调用效果、指针别名共同给AI提供事实。原值流在入口沿同一visit／local_writes汇总可能写，停止沿用旧局部值；这是一轮临时分析，不另存written或缓存清理历史，也不能把某次迭代的值当循环后结果。真正消失／替换的操作来源及运行现场仍分别交接，详见[规范](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md#循环的既有控制与可能局部写事实)。
 
-控制合流要区分“没有继续路径”和“路径继续但没有共同已知值”。原Flow将普通继续、break、continue和Scope退出分开，当前merge只保留各类路径共同的同一SSA；实际If／Scope／Loop与读写仍在原IR，真正读取替代仍沿LocalReadForward及原输入锚点。两条分支写不同定义后保留LoadLocal是正常结果，不能强选一条来源。临时合流表不另存历史；结束迭代也须与实际删除剩余操作区分，原代码有break并不证明发生删除。当前真实消费没有该事件，不增加空来源；真正程序删改仍按实际生产者交接。字段及边界见[规范](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md#控制合流与实际读取替代)。
+控制合流要区分“没有继续路径”和“路径继续但没有共同已知值”。原Flow将普通继续、break、continue和Scope退出分开，当前merge只保留各类路径共同的同一SSA；实际If／Scope／Loop与读写仍在原IR，真正读取替代仍沿LocalReadForward及原输入锚点。两条分支写不同定义后保留LoadLocal是正常结果，不能强选一条来源。临时合流表不另存历史；结束迭代也须与实际删除剩余操作区分，原代码有break并不证明发生删除。当前真实消费没有该事件，不增加空来源；真正程序删改仍按实际生产者交接。字段及边界见[规范](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md#控制合流与实际读取替代)。
 
 有些普通值操作最终没有任何消费者。原dce沿同一needed集合删除它们，原ValueCode或Stage用UnusedOperations／EliminatedOperations保留这次删除来源；EliminatedOperation::ValueResults交接原OperationOrigin和当时结果的Scalar列表，整数除法另用可选integer_division_results交接被删除的商／余数角色，普通值为null。不保存旧指令、操作数、常量位模式或Reg。Both全部删除有两个角色，单商或单余数只有实际角色；只删一个结果时仍归保留Inst上的IntegerDivisionResultPrune，不重复记成整条操作删除。单条IR操作可以有多个结果，一条源语句也可能产生多条操作；不能将这份材料的数量当作运行次数或性能收益。原生成根与入口保持，下一轮只记录新删除，原Frame前缀移除继续沿保留根调整输入来源引用。没有材料时仍须区分未采集与未发生，不从优化后的代码反推完整历史。
 
 没有结果的私有写与被删除的值分别表达。原StoreLocal的目标Local不在needed时，同一EliminatedOperation用DirectPrivateWrite记录原写来源和输入Scalar；ValueResults继续表达普通值及商余结果。两种操作复用原UnusedOperations／EliminatedOperations根，JSON的operations逐项区分eliminated_private_write与eliminated_value。直接写的result_types()为None，一个U64逻辑分量也不是四字节。槽号和Reg会随原压缩消失，不写成永久身份，不为来源保活旧IR、私有存储或值；实际运行地址仍由原运行观察职责负责。索引私有写用同一枚举的IndexedPrivateWrite，分别保留原逻辑范围长度component_count、原字节偏移项的index_type、静态byte_offset、写入Scalar及原来源。临时base／Local／Reg不做永久身份：array<Pair,3>可能有六个逻辑分量，写U64字段仍只写八字节，其字段偏移可以是八；范围长度不是数组元素数或固定四字节字。该记录沿同一ValueCode／Stage及空Map后的Program交接，原needed与求值不变，当前布局、运行地址和实际索引值不由删除来源猜补。
 
-这些事实直接从原bc ir普通函数、应用及程序查询取得，SDK和JSON消费同一根。普通指令的无代码事实、被删除的私有写、整数结果裁剪与整个Stage消失分别属于各自生产点；整个空Map阶段被原optimize移除时，Program.generated_origin以EmptyMapRemoval接收其原语句来源及已有生成材料；全部阶段消失仍能从原Program查询这次删除，不为保存来源保活空阶段。code为空与运行时集合为空分别理解，source_stages继续记录原展开数量。查询与生命周期见[规范](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md#未消费普通值结果的删除来源)和内部研发资料（不公开）。
+这些事实直接从原bc ir普通函数、应用及程序查询取得，SDK和JSON消费同一根。普通指令的无代码事实、被删除的私有写、整数结果裁剪与整个Stage消失分别属于各自生产点；整个空Map阶段被原optimize移除时，Program.generated_origin以EmptyMapRemoval接收其原语句来源及已有生成材料；全部阶段消失仍能从原Program查询这次删除，不为保存来源保活空阶段。code为空与运行时集合为空分别理解，source_stages继续记录原展开数量。查询与生命周期见[规范](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md#未消费普通值结果的删除来源)。
 ### 11.4 选择表达式不是总能两边都先算
 
 `condition ? a/b : 0` 只有选中除法时才应求除法，未选分支可能包含无效访问或不允许提前执行的计算。编译器保留必要控制流，再只对确实安全的操作简化为选择；这与第九章的路径事实相连。
@@ -3193,7 +3218,7 @@ IR寄存器编号是编译期的值身份。压缩或重排编号时，一条指
 
 IR 用结构化的 If 和 Loop 保存这些关系：
 
-源码节选：`crates/blanguage/src/ir.rs:1104`。
+源码节选：`crates/blanguage/src/ir.rs:1132`。
 
 ```rust
     If {
@@ -3274,7 +3299,7 @@ Microsoft 的 [x64 调用约定](https://learn.microsoft.com/en-us/cpp/build/x64
 
 栈是一段按调用组织的内存。生成函数进入时保存需要保持的寄存器，为局部槽与溢出值留出空间；退出时恢复它们，并返回调用者。代码还必须遵守栈对齐和调用其他函数时的约定。
 
-源码节选：`crates/blanguage/src/native/codegen.rs:165`。
+源码节选：`crates/blanguage/src/native/codegen.rs:166`。
 
 ```rust
     fn leave(&mut self, frame: u32) {
@@ -3345,15 +3370,17 @@ pub(super) enum Location {
 
 `edge` 记录冲突，`together` 将同一时刻活跃的值关联起来。实际实现还处理条件、循环、调用和可寻址局部，不能把这两段短代码当作完整分配器。
 
-![值寿命与寄存器复用](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-registers.svg)
+![值寿命与寄存器复用](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-registers.svg)
 
 *图 14-1：虚拟编号很多，物理寄存器有限。只有寿命不冲突、类别和调用规则也允许的值，才可以复用位置。*
 
 ### 14.3 Emitter 把结果写成真实字节
 
+CPU指令发射器只借用本次实际缓冲布局与纹理布局，当前Stage另由原阶段所有者交接；普通函数使用空布局，自定义集合只复制并修改本次摘要／范围需要的缓冲布局，纹理仍借原程序，不为发射构造空Program或复制完整Program。布局借用随本次发射结束，不延长原IR、代码或运行资源寿命。
+
 native.rs 是 CPU 后端的公开入口。native/codegen.rs 及其子模块在 compiler feature 中生成机器码；native/image.rs 持有编译器与执行器共用的代码、重定位和执行计划。关闭 compiler 的 SDK 仍可装入 CPU 映像，执行器无需携带 x64 发射实现。GPU 发射也属于 compiler feature；CPU 与 GPU 的装入入口只消费已编译映像，关闭compiler的执行SDK不编入Compiler、编译预算、优化器及自定义归约lowering；运行摘要与共有布局仍由原定义交接。Ty::syntax与CFunctionType::syntax只在compiler角色把共有类型重建为源码TypeName，供原World、泛型与检查消费；运行角色保留实际布局、Access及签名／合同身份，不包含这两个源码转换入口。应用根与算法DLL的原archive::compile为执行框架生成独立Cargo单元，对blanguage／blcompute依赖明确关闭默认特性；根包装只消费共同资源ABI、原类型／执行布局与已编译映像。发行包交接工具及源码SDK，不将workspace编译器特性统一后的静态库当作无compiler运行库采用。
 
-源码节选：`crates/blanguage/src/native/codegen.rs:182`。
+源码节选：`crates/blanguage/src/native/codegen.rs:183`。
 
 ```rust
     fn jump(&mut self, condition: Option<u8>) -> usize {
@@ -3414,7 +3441,7 @@ pub struct NativeCode {
 
 SIMD临时计划的Step把原执行kind与对应Inst的借用放在同一记录，原计划结束即不再持有借用；packet_block逐实际步骤使用与标量相同的范围生产函数，最终材料只共享原OperationOrigin。没有另建来源表、复制IR或重跑发射，原SIMD选择、地址专用Index移除、寄存器分配与机器指令保持。一个原操作可在SIMD与标量尾部各产生范围，控制父项保留实际嵌套；移除的SIMD步骤没有机器区间，不补造指令。外层范围循环、四lane收集、索引推进及并行ABI包装尚未交接，不能将整段生成代码标成某条业务源语句；集合辅助也继续各自原台账。
 
-自定义集合原发射器[custom_reduce.rs](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/crates/blanguage/src/native/custom_reduce.rs)已将初始化、循环和末尾的真实IR交给同一block；在原Emitter开启范围保留后，Reduce／ReduceTail、Scan／ScanPrefix／ScanAdd、SegmentReduce／SegmentPrefix／SegmentFinish直接共用既有operation_range，分段扫描沿原Scan路径。没有新增发射、查询或来源表，原值核来源随实际Inst保持，编译器生成但没有来源的Inst仍明确未知。最终代码事实不持有临时kernel／Stage／IR；帧、范围循环、摘要输出和其他内建集合的完整生成职责继续各原未完成范围，不把已有IR范围写成全部指令来源。
+自定义集合原发射器[custom_reduce.rs](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/crates/blanguage/src/native/custom_reduce.rs)已将初始化、循环和末尾的真实IR交给同一block；在原Emitter开启范围保留后，Reduce／ReduceTail、Scan／ScanPrefix／ScanAdd、SegmentReduce／SegmentPrefix／SegmentFinish直接共用既有operation_range，分段扫描沿原Scan路径。没有新增发射、查询或来源表，原值核来源随实际Inst保持，编译器生成但没有来源的Inst仍明确未知。最终代码事实不持有临时kernel／Stage／IR；帧、范围循环、摘要输出和其他内建集合的完整生成职责继续各原未完成范围，不把已有IR范围写成全部指令来源。
 
 同一普通函数映像的sources中Emitted.function_abi直接记录参数home与输入搬移的实际字节范围。原emit_function只交接原定义和真实实例，emit_value在实际home／读取前后读取code游标，ParameterOrigin仍由原参数不可变共享；ABI槽序号与CallParameter逻辑序号分别表达，隐藏结果地址home单独标识，不伪造源参数。FunctionAbi材料完成时移入同一NativeCode，不保留函数体、类型合同、分配器或运行资源。None表示未保留，Some空ranges表示已采集但没有当前已交接步骤；零长度不能当作断点地址。原栈维护也直接交接scratch保存／恢复、帧分配／释放及非易失寄存器保存／恢复范围；frame_bytes来自原分配／释放值，未新增字节的原调用保持零长度，不虚构指令或保存清单。原结果地址保存与间接输出交接真实stack_offset_bytes（相对已分配帧RSP），浮点、整数及打包聚合输出由实际结果分支说明；没有结果不产生输出记录。不保留结果运行值或复制合同，共同末尾RET还在原发射点交接FunctionReturn范围（JSON function_return），function_end继续是原主函数末端，不包含尾部数据。该记录不等同于源码return、执行成功／失败或资源完成，原Scope／Exit及Raise的错误值装载／退出跳转仍随IR操作来源交接。原fallible成功出口将RAX清零，由同一FunctionAbi记录FallibleSuccessStatus（JSON fallible_success_status）；只交接原分支真实发射范围，没有失败的函数不生成该记录。失败转移绕过此清零，共同RET不代替成功状态、错误值或资源完成。各职责在其原生产者交接，不另给已有IR失败指令复制标签，不按未匹配字节反推职责。
 
@@ -3426,7 +3453,7 @@ SIMD临时计划的Step把原执行kind与对应Inst的借用放在同一记录�
 
 原tile_phases直接交块基址、phase入口和lane推进／边界／回边，phase_index取同一次原计划的零起顺序。原tile_restore／tile_save分别交地址准备及每个真实PrivateSlot读写，slot_kind与slot_index保持原IR局部身份，不是机器GPR或运行地址；Scalar仍归原统一枚举。每个原私有流偏移只查一次，用于原机器发射及事实；空活跃集合只描述实际地址准备，不补造槽，原liveness、布局、分配、顺序和完成保持。所有事实仍经同一FunctionAbi、BLCR7／BLCF10保存与恢复，没有另一个计划、槽表或释放者。
 
-原[`check/tile.rs`](../crates/blanguage/src/check/tile.rs)的发布与原子发布共用原emit，直接保留当前声明语句及内联上下文。原FunctionAbi现在与操作来源共同归同次Emitter持有，原Some／None范围保持；tile、SIMD和finish不再传来传去，普通ABI记录也由同一abi_range读取真实代码游标，最后直接随NativeCode交出。块内阶段在[`ir/tile.rs`](../crates/blanguage/src/ir/tile.rs)直接借用原Inst；原活跃性转换复用live_before与Inst.results。CPU的发布／集合生成沿已有operation_range收取原指令对应的整段机器范围与来源，阶段计划不丢掉源关系，也不保存另一份类别／载荷。最终事实只共享不可变OperationOrigin，IR及临时计划照原生命周期结束；未知来源仍未知，整条IR范围不冒充内部片段生成描述。原publish_values直接在原地址准备、值载入、高字右移及实际存储处记录tile_publish_pointer／load／shift／store。tile_index、原值字节位置、原IR寄存器／Scalar、片段编号与最终栈偏移／真实写宽分别交接；未使用字段没有存储事实，零长度载入明确没有机器指令，不补NOP。共享地址沿编译期Frame，原发布语法沿相交OperationRange，stage_origin继续只表示阶段上下文。材料按BLCR7／BLCF10保存，CPU执行编码保持；集合内部也直接交位置准备、单位元、独占扫描写出、累积／回边及归约填充五处原职责。共同上下文保留原TileOp／Scalar、tile和结果IR槽；位置、单位元原始位及实际循环目标沿原生成点交接。私有窄值仍按原u32流写出，64位按原高低平面，原数据、循环及资源寿命保持，不造第二个计划或运行状态。[GPU tile生成器](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/crates/blanguage/src/spirv/tile.rs)消费同一借用，实际屏障、SSA延续和集合指令保持。
+原[`check/tile.rs`](../crates/blanguage/src/check/tile.rs)的发布与原子发布共用原emit，直接保留当前声明语句及内联上下文。原FunctionAbi现在与操作来源共同归同次Emitter持有，原Some／None范围保持；tile、SIMD和finish不再传来传去，普通ABI记录也由同一abi_range读取真实代码游标，最后直接随NativeCode交出。块内阶段在[`ir/tile.rs`](../crates/blanguage/src/ir/tile.rs)直接借用原Inst；原活跃性转换复用live_before与Inst.results。CPU的发布／集合生成沿已有operation_range收取原指令对应的整段机器范围与来源，阶段计划不丢掉源关系，也不保存另一份类别／载荷。最终事实只共享不可变OperationOrigin，IR及临时计划照原生命周期结束；未知来源仍未知，整条IR范围不冒充内部片段生成描述。原publish_values直接在原地址准备、值载入、高字右移及实际存储处记录tile_publish_pointer／load／shift／store。tile_index、原值字节位置、原IR寄存器／Scalar、片段编号与最终栈偏移／真实写宽分别交接；未使用字段没有存储事实，零长度载入明确没有机器指令，不补NOP。共享地址沿编译期Frame，原发布语法沿相交OperationRange，stage_origin继续只表示阶段上下文。材料按BLCR7／BLCF10保存，CPU执行编码保持；集合内部也直接交位置准备、单位元、独占扫描写出、累积／回边及归约填充五处原职责。共同上下文保留原TileOp／Scalar、tile和结果IR槽；位置、单位元原始位及实际循环目标沿原生成点交接。私有窄值仍按原u32流写出，64位按原高低平面，原数据、循环及资源寿命保持，不造第二个计划或运行状态。[GPU tile生成器](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/crates/blanguage/src/spirv/tile.rs)消费同一借用，实际屏障、SSA延续和集合指令保持。
 
 这些观察事实不进入必要执行编码；无compiler的运行库不含tail_regions／tail_references／sources。从执行映像恢复后若未保留尾部分区，查询明确报告缺失；BLCR7沿原Compilation／Module恢复已保存的操作、ABI与尾部引用；同一sources互斥持有Emitted原事实、Restored只读事实或Unavailable，不旁挂另一来源表；COFF原Section按值接收原引用与同一CodeSources，BLCF10沿同一材料保存与恢复。启动、标量输出和导入跳板在同一Layout分别交出Startup、Print(Scalar)、ImportThunk，generation只说明整节真实目的，目标仍读原重定位；每节查询只取得一次原Layout，区域、引用、ABI与操作来源直接借用，不分别建立查找包装。ABI与操作共用`crates/blanguage/src/native/facts/material/source.rs`的只读位置表示；原Object生成只移动事实，明确code_observations请求才投影Source快照的身份、摘要、路径编码与UTF-8半开范围／Unicode标量行列。`operations.rs`逐字段编码原OperationOrigin、GeneratedOrigin及其已有变换关系，不先展开另一棵来源树，不保存源码文本、IR指令或运行值，也不伪造Source；枚举JSON拼写继续复用原IR名称函数。读取材料得到本次调用者的只读事实，ABI与操作区间以各原主函数为界，COFF沿原.pdata，BLCR沿原function_end，保留原顺序、嵌套、零长度及真实未知；JSON的function_abi与operation_ranges未保留／未提供材料／手写节为null，已采集空操作为[]。原Source随原代码／Section事实消费者保持；ABI在原finish一次交接，恢复以只读材料替换原sources后释放被替换的Source引用，解码材料不延长原源码快照寿命；编译完成对象、来源材料、链接、执行与运行资源仍各归原所有者。这也解释了为什么单独复制裸指令字节不一定就能运行：调用地址、参数表、平台展开和寿命仍有原上下文。
 
@@ -3463,7 +3490,7 @@ COFF机器区间反查直接消费这些原字段：[`object::source_facts`](../
 
 native/packet.rs为能够表达的直线计算及批次内统一的结构化分支／循环建立四元素计划，逐元素分歧和tile协作仍使用原生标量范围。主循环先处理完整批次，余下元素由同一程序语义的标量部分完成。一个长度为十的范围，可以先做两批四，再处理剩下二。
 
-源码节选：`crates/blanguage/src/native/codegen.rs:738`。
+源码节选：`crates/blanguage/src/native/codegen.rs:739`。
 
 ```rust
     let stage = &lowered;
@@ -3482,7 +3509,7 @@ native/packet.rs为能够表达的直线计算及批次内统一的结构化分�
 
 这里同时建立普通分配与可用的 packet 计划。复杂控制流、部分协作或无法这样降低的操作有其实际实现范围，书中不能把所有 B 指令都描述为已经四路 SIMD。
 
-![CPU 范围、SIMD 批次与尾部](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-cpu.svg)
+![CPU 范围、SIMD 批次与尾部](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-cpu.svg)
 
 *图 15-1：范围负责把工作交给多个工作者，SIMD 负责范围内的批量运算，尾部仍保持相同计算含义。图中的两个范围和四元素批次用于说明，不是固定线程数。*
 
@@ -3691,7 +3718,7 @@ GPU 把大量实例组织成工作组。每个实例有本组编号和组内编�
 
 要处理十项而组宽四，需要三个组，共十二个实例。最后两个位置没有真实元素，不能直接读取。普通 map 的无效实例可以不做正文；有协作屏障时，则还要考虑全组参与条件，不能让一部分实例提前退出，使其他实例永远等不到它们。
 
-![GPU 的逻辑工作安排](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-gpu.svg)
+![GPU 的逻辑工作安排](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-gpu.svg)
 
 *图 16-1：工作组组织逻辑实例，不承诺所有组同时驻留。尾部、共享内存与协作条件都必须在生成代码中落实。*
 
@@ -3844,7 +3871,7 @@ pub const PAGE_BYTES: u32 = 256 * 1024 * 1024;
 字段地址 = 页表[页号] + 页内下标 × stride + 字段偏移
 ```
 
-![GPU 逻辑记录与物理页](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-pages.svg)
+![GPU 逻辑记录与物理页](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-pages.svg)
 
 *图 19-1：逻辑下标连续，物理页不必连续。页表与数据页由同一实际存储所有者持有，地址计算来自统一类型布局。*
 
@@ -3973,7 +4000,7 @@ IR 的 reads/writes 是这类关系的重要来源，执行框架再结合传输
 
 命令中的 barrier 处理相应设备访问之间的依赖；fence 让 CPU 查询或等待一次提交是否结束。fence 不是每个元素使用的锁，也不替代程序内部的所有数据依赖。
 
-![设备依赖与 CPU 完成等待](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-sync.svg)
+![设备依赖与 CPU 完成等待](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-sync.svg)
 
 *图 20-1：A 写、B 读之间需要正确的设备依赖；CPU 取回结果需要真实完成。GPU 组内 barrier 只负责自己的协作范围，与这两者也不同。*
 
@@ -4118,7 +4145,7 @@ wait先等待真实执行；只有显式开启采集且存在实际阶段时才�
 
 成功交回Completed并清除本次绑定的last_use；Owned可能不再保留点，Read仍可沿原冻结来源观察旧生产点，不是保留刚清除工作的第二记录。失败交回(error,self)，同一Submission仍持有绑定、加速结构、查询池与原完成点。调用者可继续持有或明确结束原提交；错误不承诺数据可用。
 
-![提交、消费与释放的寿命线](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-lifetime.svg)
+![提交、消费与释放的寿命线](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-lifetime.svg)
 
 *图 21-1：资源沿真实消费者保留。共享和分支共享执行事实，物理存储在最后相关使用结束以后释放。*
 
@@ -4134,11 +4161,11 @@ wait先等待真实执行；只有显式开启采集且存在实际阶段时才�
 
 用四项 `[2,3,1,4]` 手算：第一层可以同时得到 `2+3=5` 和 `1+4=5`，第二层再得 `5+5=10`。三次加法分成两层，而非沿一个累计值连续等待三次。真实 GPU 实现用六十四路树；示意树说明并行原理，不保证浮点组合顺序与任何串行循环一致。
 
-![四项归约的合并树](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-reduce-tree.svg)
+![四项归约的合并树](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-reduce-tree.svg)
 
 *图 22-2：工作量和依赖深度是两个不同指标。增加并行硬件能缩短可并行部分，无法消除最后一层对前一层结果的依赖。*
 
-![归约、扫描与筛选的位置关系](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-collectives.svg)
+![归约、扫描与筛选的位置关系](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-collectives.svg)
 
 *图 22-1：归约产生摘要；扫描产生每项之前的摘要；筛选借助扫描给保留项分配互不冲突的位置。*
 
@@ -4205,7 +4232,7 @@ CPU 对各领取范围生成原生计算，得到部分结果，再按该操作�
 
 下行时，左子树收到父节点原有前缀，右子树收到“父节点前缀＋左子树总和”。根层处理后是 `[2,0,1,5]`；两个底层对子再同时处理，得到 `[0,2,5,6]`。这就把一个总摘要展开为每个位置自己的前缀。
 
-![四项 Blelloch 独占扫描](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/compiler-scan-tree.svg)
+![四项 Blelloch 独占扫描](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/compiler-scan-tree.svg)
 
 *图 23-1：上行计算摘要，下行传播前缀。图中数组状态只是说明四项算法，实际代码还要处理多分量、尾部、组间摘要与设备存储。*
 
@@ -4233,7 +4260,7 @@ CPU 对各领取范围生成原生计算，得到部分结果，再按该操作�
 
 输出缓冲能容纳一百万条，不表示本次真的写了一百万条。筛选以后可能只有二十万条有效记录。后续程序应消费有效前缀，尾部容量仍存在，却不是算法结果。
 
-IR 的 PrefixCount 与 PrefixRelation 将数据和计数的对应保存下来。DomainBindings 继续持有这些关系。一个任意 u32 数字并不能自动证明另一缓冲的前多少条有效。
+IR 的 PrefixCount 与 PrefixRelation 将数据和计数的对应保存下来，DomainBindings 持有真实关系。借用关系映射须保留原消费者；关系已经按值交出时，合并、分区分发和 Frame 完成回交直接重绑索引，让原区间存储继续随关系移动。分区之前的共享重排仍处理真实别名及其必要副本，不能把一个移动接点扩大成全流程零复制。一个任意 u32 数字并不能自动证明另一缓冲的前多少条有效。
 
 ### 23.4 GPU 已知的数量不必马上告诉 CPU
 
@@ -4690,7 +4717,7 @@ extern "C" ResourcePlan prepare(ResourceInput input) on cpu {
 
 应用链接以唯一实际入口为根，沿机器符号选择显式模块与按库顺序抽取的成员，再沿实际函数节和重定位继续。每个函数的机器代码与内部字面量在同一个 COMDAT 节；pdata／xdata 以标准 COFF 关联随这个函数保留。递归和共享打印／导入跳板按原节身份闭合，未调用函数不把缺失依赖或 DLL 导入带进应用；真正需要的定义须有匹配合同，显式重复仍拒绝。
 
-模块资源包装只在真实调用后进入执行库导出，原工厂及本地类型／程序索引保持；没有资源包装消费者的模块不带入自己的资源 archive。需要的模块资源映像仍完整交给原 Frame，不重排条目。对象栈声明仍是原上界，本项不替代函数级最小栈分析。对象元数据交接真实类型合同、COFF辅助符号与节关联；对象、模块资源与执行映像的现行兼容身份统一见[语言规范“已编译模块的资源ABI”](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md#已编译模块的资源abi)；签名使用名义TypeName编码，真实不匹配由各自格式入口拒绝。入口和符号选择归原链接器，物理节、重定位、合同与资源仍由原所有者交接；SDK单对象算法 DLL 也使用同一链接入口。
+模块资源包装只在真实调用后进入执行库导出，原工厂及本地类型／程序索引保持；没有资源包装消费者的模块不带入自己的资源 archive。需要的模块资源映像仍完整交给原 Frame，不重排条目。对象栈声明仍是原上界，本项不替代函数级最小栈分析。对象元数据交接真实类型合同、COFF辅助符号与节关联；对象、模块资源与执行映像的现行兼容身份统一见[语言规范“已编译模块的资源ABI”](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md#已编译模块的资源abi)；签名使用名义TypeName编码，真实不匹配由各自格式入口拒绝。入口和符号选择归原链接器，物理节、重定位、合同与资源仍由原所有者交接；SDK单对象算法 DLL 也使用同一链接入口。
 
 DLL 的 create 装载已生成的 CPU 代码或建立 GPU 管线，仍可能有装载与驱动准备成本；消费者不需要 B 源码或 Rust 工具链。编译、链接、装载、数据传输与一次算法执行的成本应分别记录。
 
@@ -4744,9 +4771,9 @@ DLL 的 create 装载已生成的 CPU 代码或建立 GPU 管线，仍可能有�
 
 算法DLL的run同步完成并复制结果后返回，handle由配套destroy释放。调用期保持宿主数组有效及写入独占，不保留宿主栈地址。
 
-共同Frame的allocate／resize／run／upload／download沿原Result交回拥有错误：空指针成功，有结果时第一参数output只在成功初始化；非空错误由原运行库解释，调用者通过blink_error_message借用文本，最终用blink_error_destroy恰好消费一次；需要合并时，blink_error_join在所有文本借用结束后消费两个独立错误并交回一个，原primary分配保留合并文本。错误不借用Frame，Frame结束后仍可读取；创建Frame的回调只服务原创建入口，完整C签名见[NativeInterop](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/NativeInterop.md#共同frame-c-abi的错误与所有权)。
+共同Frame的allocate／resize／run／upload／download沿原Result交回拥有错误：空指针成功，有结果时第一参数output只在成功初始化；非空错误由原运行库解释，调用者通过blink_error_message借用文本，最终用blink_error_destroy恰好消费一次；需要合并时，blink_error_join在所有文本借用结束后消费两个独立错误并交回一个，原primary分配保留合并文本。错误不借用Frame，Frame结束后仍可读取；创建Frame的回调只服务原创建入口，完整C签名见[NativeInterop](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/NativeInterop.md#共同frame-c-abi的错误与所有权)。
 
-普通B函数沿原Module分别闭合Frame需求与fallible。需要Frame的纯释放函数也可以不会失败；只有实际可失败的B调用交回拥有错误，存在业务结果时使用第一个机器output指针，即使是u32或f64；void没有业务输出指针。Frame如需要位于该指针之后，原参数仍按真实次序交接。无失败函数保持原值／位置和结果ABI，外部C声明也保持原签名。FunctionBody.fallible、Call.error及Raise说明实际函数返回，不把最近Scope的Exit改成函数退出；生成检查继承原Call的来源，最后由同一原生发射器交付。对象和归档按实际合同交接，调用方不读取提供者B实现，也不为无失败调用生成错误分支。
+普通B函数沿原Module分别闭合Frame需求与fallible。需要Frame的纯释放函数也可以不会失败；只有实际可失败的B调用交回拥有错误，存在业务结果时使用第一个机器output指针，即使是u32或f64；void没有业务输出指针。Frame如需要位于该指针之后，原参数仍按真实次序交接。无失败函数保持原值／位置和结果ABI，外部C声明也保持原签名。FunctionBody.fallible、Call.error及Raise说明实际函数返回，不把最近Scope的Exit改成函数退出；生成检查继承原Call的来源，最后由同一原生发射器交付。对象和归档按实际合同交接，调用方不读取提供者B实现，也不为无失败调用生成错误分支。普通业务result的Ok／Err不消费Call.error；直接用Ok包装分配、resize、执行或传输，仍由原失败Scope清理并Raise。Frame没有等待取出的错误缓存，原错误对象独立交给最后消费者。显式资源失败结果尚未实现，须在原调用／失败出口交接同一错误和仍实际拥有的资源；resize未采用fill的静态F与原dataset必须一并确定，不从已经执行的失败清理恢复拥有者。
 
 分配／执行包装只处理真实模块基址和参数数组布局；resize／传输直接调用原共同C入口，交回原错误，不在非根结束进程。普通资源失败先沿原拥有事实结束本函数尚存的局部及按值参数；独占write／inout拥有聚合由callee结束实际剩余树，caller只撤销本次真实借用位置的旧拥有关系，read不取得销毁权，正常返回保持原借用交回。记录及完整构造的容器由已接管的原释放组继续执行剩余F；F再失败时消费新旧两个拥有错误、保留全部原文本并继续，最后只交回一个拥有错误。
 
@@ -4754,7 +4781,7 @@ DLL 的 create 装载已生成的 CPU 代码或建立 GPU 管线，仍可能有�
 
 尚未交付的拥有结果在实际交接前仍归原作用域：本函数的返回准备值保持到同一次正常清理完成，普通调用已经产生的结果保持到原临时实参清理完成。二者沿原hold_binding进入同一env；正常清理只保留它，成功后才移出并交给原ReturnExit或调用表达式，清理F失败则由同一原失败Scope结束。return表达式不再单独重复结束临时拥有者，原finish_return统一消费该次完整退出。没有额外返回镜像、运行拥有表或完成标志；NoFail清理不增加失败出口或返回F的额外前提，真实失败清理仍满足实际F合同。实际接点为check/returns.rs::return_statement／finish_return及check/native_function.rs::native_call；原代码、合同、来源及编号保持到原最后消费者后才优化。
 
-dataset(length,factory)逐元素构造期间，同一原作用域持有已分配存储，原写入完成后才推进的游标直接表示可结束的初始化前缀。factory真实失败时，原失败Scope结束尚未写入的实际返回拥有元素，并逆序结束已完成前缀的静态F及子资源，再由Frame的原入口释放该分配；未构造后缀不读取、不执行F。完整成功才交付原完整Data。共同元素模型消费factory原合同，实际待写值保留本次来源到写入完成；逻辑前缀不改变物理分配，不复制游标、拥有表或释放链。F再次失败沿原清理组保留实际错误并继续结束其他真实拥有者。resize取得的原输入在length与fill求值前沿原hold_binding进入同一env，原存储调用成功产生新Data后才移出并交付；后续实参或原调用失败时，原Scope结束该未采用输入。原存储采用检查以已有OwnedData Transfer表达本次真实输入，继续保留fill及其他未来消费者的实际借用，不复制拥有状态或释放链。普通实参求值期间沿既有hold_argument保持已求值拥有者；表达式完成后，native_call在引用／write旧值F等ABI准备期间仍以原hold_binding持有全部实际按值OwnedValue与ApplicationData。准备真实失败时原Scope结束尚未被callee采用的输入；准备完成后移出这些同一env关系，再生成callee Call的原失败Scope，callee进入后的错误不由caller重复结束按值参数。原Scoped read／inout临时拥有者及callee已产生的结果继续各按真实最后消费者交接，不新增采用标志、拥有表或释放链。闭合合同后插入的dataset写地址直接交回同一原存储位置，并由原Frame撤回真实相交的Count及共同元素关系；该地址准备本身不产生失败出口。resize的实际fill在共同元素模型捕获前沿原hold_binding保留本次F与子资源到存储实际采用；原调用扩容失败时，同一失败Scope结束尚未采用的fill与原输入，成功后移出两份原持有关系，只交给新Data一次。共同模型不代替待交付值，Frame的原失败结果先保留同一输入存储、长度与原错误，再由B失败Scope结束实际拥有者；F再失败仍沿原清理组继续结束其他真实资源；CPU范围及SDK的实例私有Frame与实际资源错误交接仍见Issues C-020.5.2.4.2.2.2。实现只在check/application.rs::initialize_application_elements沿原hold_binding持有逻辑前缀及待写元素，复用check/native_function.rs::calls将原factory共同模型交给同一Call已捕获的Scope；drop_application_elements及Frame的原拥有／释放职责保持。错误最后交回唯一应用根报告和结束Frame，源码业务Result不混入这一内部错误。
+dataset(length,factory)逐元素构造期间，同一原作用域持有已分配存储，原写入完成后才推进的游标直接表示可结束的初始化前缀。factory真实失败时，原失败Scope结束尚未写入的实际返回拥有元素，并逆序结束已完成前缀的静态F及子资源，再由Frame的原入口释放该分配；未构造后缀不读取、不执行F。完整成功才交付原完整Data。共同元素模型消费factory原合同，实际待写值保留本次来源到写入完成；逻辑前缀不改变物理分配，不复制游标、拥有表或释放链。F再次失败沿原清理组保留实际错误并继续结束其他真实拥有者。resize取得的原输入在length与fill求值前沿原hold_binding进入同一env，原存储调用成功产生新Data后才移出并交付；后续实参或原调用失败时，原Scope结束该未采用输入。原存储采用检查以已有OwnedData Transfer表达本次真实输入，继续保留fill及其他未来消费者的实际借用，不复制拥有状态或释放链。普通实参求值期间沿既有hold_argument保持已求值拥有者；表达式完成后，native_call在引用／write旧值F等ABI准备期间仍以原hold_binding持有全部实际按值OwnedValue与ApplicationData。准备真实失败时原Scope结束尚未被callee采用的输入；准备完成后移出这些同一env关系，再生成callee Call的原失败Scope，callee进入后的错误不由caller重复结束按值参数。原Scoped read／inout临时拥有者及callee已产生的结果继续各按真实最后消费者交接，不新增采用标志、拥有表或释放链。闭合合同后插入的dataset写地址直接交回同一原存储位置，并由原Frame撤回真实相交的Count及共同元素关系；该地址准备本身不产生失败出口。resize的实际fill在共同元素模型捕获前沿原hold_binding保留本次F与子资源到存储实际采用；原调用扩容失败时，同一失败Scope结束尚未采用的fill与原输入，成功后移出两份原持有关系，只交给新Data一次。共同模型不代替待交付值，Frame的原失败结果先保留同一输入存储、长度与原错误，再由B失败Scope结束实际拥有者；F再失败仍沿原清理组继续结束其他真实资源；CPU范围及SDK的实例私有Frame与实际资源错误交接已完成原有限范围，证据见FixedIssues C-020.5.2.4.2.2.2。实现只在check/application.rs::initialize_application_elements沿原hold_binding持有逻辑前缀及待写元素，复用check/native_function.rs::calls将原factory共同模型交给同一Call已捕获的Scope；drop_application_elements及Frame的原拥有／释放职责保持。错误最后交回唯一应用根报告和结束Frame，源码业务Result不混入这一内部错误。
 
 ### 26.4 反向调用与独立应用是另两项能力
 
@@ -4942,7 +4969,7 @@ BLAS 描述底层几何加速结构，TLAS 组织实例。Vulkan ray 模块创�
             self.load(parameter);
             self.bytes(&[0x49, 0x89, 0xc7]);
         } else {
-            let offset = (self.program.buffers.len() + self.program.texture_offset(texture.binding)) as u64 * u64::from(BUFFER_BYTES);
+            let offset = (self.buffers.len() + self.textures[..texture.binding].iter().map(|binding| binding.elements() as usize).sum::<usize>()) as u64 * u64::from(BUFFER_BYTES);
             if offset > i32::MAX as u64 {
                 self.bytes(&[0x49, 0xbf]);
                 self.bytes(&offset.to_le_bytes());
@@ -5038,6 +5065,9 @@ python -c "import struct; from pathlib import Path; p=Path('Saved/MapCpu/values.
 | `bootstrap/pe.h／.b`、`linker/pe.rs` | 已选对象怎样直接生成PE布局、导入与基址重定位目录，机器补丁如何复用原所有者 |
 | `crates/blanguage/src/main.rs` | 命令行怎样选择检查、代码导出与目标文件编译 |
 | `lib.rs`、`frontend.rs` | 公开入口及源码装载、接口核对、具体入口选择与 Compilation |
+| `bootstrap/names.h`、`bootstrap/names.b`、`names.rs` | 直接导入的排序去重、接口与实现的函数配对，以及名称与可见性查询；借用原声明存储，交接缺失、唯一完整名或歧义 |
+| `bootstrap/type_layout.h`、`bootstrap/type_layout.b` | 记录字段偏移、自然大小与显式stride，固定数组步长和大小，以及带载荷变体和result的对齐与大小 |
+| `bootstrap/scalar_fold.h／.b`、`check/constant.rs` | 已选整数／浮点操作、数值转换、位宽与位模式怎样交给原Constant与Proof消费者 |
 | `bootstrap/lexer.h／.b`、`bootstrap/parser.h／.b`、`lexer.rs`、`parser.rs`、`ast.rs` | 原文怎样变成 token、树与可定位诊断 |
 | `generics.rs`、`value_parameters.rs`、`type_sets.rs` | 具体类型、静态值与类型集合怎样形成实例 |
 | `check.rs` | 参数、资源、函数、表达式与 parallel 怎样形成 IR |
@@ -5088,12 +5118,10 @@ python -c "import struct; from pathlib import Path; p=Path('Saved/MapCpu/values.
 
 ## 附录 D 版本与进一步阅读
 
-正文按当前语言规则与正式工具入口编写；软件版本见工程根VERSION，具体运行与交付历史保存在P4双台账。
+正文按当前语言规则与正式工具入口编写。源码版本见工程根 VERSION，正式发行见 [Releases](https://github.com/sgua83/Blink/releases)。
 
 - [Blink 开源工程](https://github.com/sgua83/Blink)：源码、学习资料与正式 PDF。
-- [语言规则](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/Open/Docs/BLanguage.md)：语法、类型、访问和集合操作的正式说明。
-- 内部研发资料（不公开）：编译器与执行框架的职责和所有权。
-- 内部研发资料（不公开）：现有能力、原生运行记录与未完成事项。
+- [语言规则](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/Open/Docs/BLanguage.md)：语法、类型、访问和集合操作的正式说明。
 - [Microsoft x64 调用约定](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170)：参数、寄存器与栈规则。
 - [Khronos SPIR-V 规范](https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.html)：二进制格式、类型、控制流和执行环境。
 - [Khronos Vulkan 同步示例](https://docs.vulkan.org/guide/latest/synchronization_examples.html)：执行依赖与内存可见性的典型关系。

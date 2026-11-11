@@ -1,7 +1,7 @@
 <!-- Generated Blink book page; edit the authoritative manuscript. -->
-[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/BLEngine%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.md)
+[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/BLEngine%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.md)
 
-> 开发版书稿 / Development manuscript — main · VERSION 0.14.177.62 · P4 CL 18967 · Git [`1e9b1b842766`](https://github.com/sgua83/Blink/tree/1e9b1b842766bd70f66fec7cd8947fc89e75248e)。
+> 开发版书稿 / Development manuscript — main · VERSION 0.14.177.169 · P4 CL 19122 · Git [`62b5cee77a77`](https://github.com/sgua83/Blink/tree/62b5cee77a77d9abc68aaabb151d2e932ed3c885)。
 > 适用能力以本书及对应源码为准；正式发行请使用 [Releases](https://github.com/sgua83/Blink/releases/latest) 的版本与随包文档。BLEngine 书稿中的案例不表示引擎已开源。
 
 # BLEngine 源码分析
@@ -22,7 +22,7 @@ Blink 语言简称 B 语言，B 也寓意 Base。开源项目地址为 https://g
 
 引擎有两类主要源码。`Programs` 中的 B 代码表达相机、变换、模拟、材质和光传输等计算；`src` 中的 Rust 代码负责场景对象、文件、实际设备资源、执行交接与原生窗口。B 不是附在 Rust 后面的几段着色脚本，Rust 也不是逐像素解释 B 的循环。两者共同构成原生程序。
 
-![引擎源码总图](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-source.svg)
+![引擎源码总图](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-source.svg)
 
 *图 0-1：先辨认“数据属于谁”和“计算在哪里”，再顺着箭头阅读函数。设备框架位于相邻的 BLanguage 工程。*
 
@@ -68,7 +68,7 @@ Blink 语言简称 B 语言，B 也寓意 Base。开源项目地址为 https://g
 
 交换两条边，结果变成 `(0,0,-2)`。这就是顶点顺序为什么会影响表面朝向。后面判断玻璃的内外介质时，几何外向法线必须与资产描述一致，不能每次都随意翻成朝着相机。
 
-![点积与叉积](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-vectors.svg)
+![点积与叉积](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-vectors.svg)
 
 *图 1-1：点积读夹角，叉积读垂直方向；同一组三角形边同时决定面积和朝向。*
 
@@ -96,7 +96,7 @@ z' = m20*x + m21*y + m22*z + tz
 
 例如先把局部点 `(1,0,0)` 沿 x 放大两倍，再绕 z 轴旋转九十度，最后平移 `(3,1,0)`，结果依次是 `(2,0,0)`、`(0,2,0)`、`(3,3,0)`。只要把这些操作组合成一个矩阵，任意顶点都能沿同一公式计算。
 
-![变换的顺序](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-transforms.svg)
+![变换的顺序](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-transforms.svg)
 
 *图 2-1：同一个点沿箭头走过缩放、旋转和平移；顺序是计算的一部分。*
 
@@ -198,7 +198,7 @@ float3x3 mesh_normal_basis(float3x4 world_to_object) on compute {
 
 光线命中三角形后，硬件返回两个重心分量 `u、v`。第三个权重为 `1-u-v`。假设 `u=.25、v=.25`，命中点就是 `0.5*a+0.25*b+0.25*c`。三个权重之和为一，因此位置仍在同一三角形平面上。
 
-![三角形与重心](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-triangle.svg)
+![三角形与重心](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-triangle.svg)
 
 *图 3-1：一次命中把三个角点的属性按同一组权重混合。几何法线来自边，着色法线来自顶点属性。*
 
@@ -274,7 +274,7 @@ BLRay camera_ray(BLCamera camera, float2 ndc) on compute {
 
 透视相机的光线都从 `eye` 出发，方向随屏幕位置展开，所以近处物体占据更大角度。正交相机的方向保持 `forward`，起点在相机平面上平移，所以同样大小的物体不会仅因远近而缩放。
 
-![两种相机](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-camera.svg)
+![两种相机](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-camera.svg)
 
 *图 4-1：透视改变方向，正交改变起点。图中画的是射线，矩形代表采样平面。*
 
@@ -346,7 +346,7 @@ p(t) = origin + t * direction
 
 相机射线方向已归一化，所以 t 是沿光线的世界距离。当前 `pixel_hit` 将相机 near/far 直接传给求交；它们不是透视相机前方两张相同 z 值的平面。斜射线的沿线距离与相机前向深度并不相同。
 
-![两种距离边界](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-clipping.svg)
+![两种距离边界](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-clipping.svg)
 
 *图 6-1：上图的相机深度平面与下图的沿射线距离区间含义不同。当前实现采用后者。*
 
@@ -396,7 +396,7 @@ BLEngine 可以给独立 overlay 空间使用另一台相机和另一份顶层�
 
 `src/hierarchy.rs` 的 `BLScene` 保存节点槽位和可复用空槽。`BLSceneNode` 保存父关系、本地矩阵，以及可选几何、相机、光源。允许多棵互不相连的树，因此整体是有向森林，而不是强迫一切挂到一个没有实际职责的根对象。
 
-![场景树](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-hierarchy.svg)
+![场景树](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-hierarchy.svg)
 
 *图 7-1：阅读场景中的两个物体共享 rig 父节点，也共享同一 cube 资产；父子关系与资产共享是两种关系。*
 
@@ -543,7 +543,7 @@ void prepare(read dataset<BLHierarchyNode> nodes,inout dataset<BLWorldTransform>
 
 底层加速结构 BLAS 描述一份模型内部的三角形。顶层加速结构 TLAS 描述场景里有哪些实例、各自怎样变换，以及引用哪份 BLAS。可以把它们理解为两级查找：先找可能命中的物体，再进入物体的三角形。
 
-![几何共享与两级加速结构](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-acceleration.svg)
+![几何共享与两级加速结构](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-acceleration.svg)
 
 *图 10-1：两个实例共享一个 BLAS，但各有世界变换和材质选择。着色属性表与原生 AS 是不同资源。*
 
@@ -702,7 +702,7 @@ f32 microfacet_distribution(float3 normal,float3 half_vector,f32 a2) on compute 
 
 ### 12.3 阴影就是表面到灯之间有无阻挡
 
-![阴影连接](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-shadow.svg)
+![阴影连接](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-shadow.svg)
 
 *图 12-1：只检查到目标灯的有效线段；目标背后的物体不应挡住这盏灯。不同面光采样点可能得到不同遮挡。*
 
@@ -780,7 +780,7 @@ f32 power_weight(f32 sampled_density,f32 other_density) on compute {
 
 这是平方权重的等价比例写法。采样策略 A 的密度为二，策略 B 为一，A 的权重是 `4/(4+1)=.8`，B 的对应权重是 `.2`。实现用比值避免直接平方很大的数。
 
-![采样与权重](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-sampling.svg)
+![采样与权重](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-sampling.svg)
 
 *图 13-1：光源采样和材质采样寻找同一类连接，MIS 分配权重；不是把两份完整结果直接相加。*
 
@@ -933,7 +933,7 @@ BLStellaSegment sample_segment(BLStellaHit geometry,BLRay ray,BLMedium medium,fl
 
 `BLStellaPath` 保存当前位置与方向、路径编号、吞吐、采样密度、事件、空间层、当前介质和最近命中。当前帧把它作为单个工作项的局部状态，而不是为全屏每一次中间操作分配一个永久数据集。
 
-![一条光路](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-transport.svg)
+![一条光路](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-transport.svg)
 
 *图 16-1：每次到达事件都可连接光源；继续方向来自表面或相函数。透射改变介质，反射保留所在侧。*
 
@@ -988,7 +988,7 @@ BLStellaSegment sample_segment(BLStellaHit geometry,BLRay ray,BLMedium medium,fl
 
 阅读案例最终 `3840×2160`，S 为二，内部 `7680×4320`。每个显示像素对应内部二乘二共四个样本；resolve 把这四份线性辐亮度相加后除以四。
 
-![内部图像到输出](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-resolve.svg)
+![内部图像到输出](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-resolve.svg)
 
 *图 17-1：先在线性光空间平均，再进行显示映射。一个显示像素对应四个内部样本，内部总工作量约为显示的四倍。*
 
@@ -1069,7 +1069,7 @@ CPU 的 Rust 结构体和 B 的设备结构体不应靠字段名字相同就假�
 
 着色另需法线、UV、材质槽位和图像，它们沿实际绑定与只读 view 保持。不能因为 AS 构建完成，就把后续着色还要读取的属性一并释放。
 
-![实际资源寿命](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-lifetime.svg)
+![实际资源寿命](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-lifetime.svg)
 
 *图 19-1：CPU 调用返回、构建完成、绘制完成是不同时间点。释放跟随最后一个真实消费者。*
 
@@ -1281,7 +1281,7 @@ Copy-Item `
 ### 23.3 真正执行的结果
 
 
-![主相机完整帧](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-frame.png)
+![主相机完整帧](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-frame.png)
 
 *图 23-2：当前源码原生 PPM 转换的完整 4K 输出。两个物体共用一个立方体模型；左侧使用棋盘表面，右侧选择蓝色表面。PDF 按页面缩放展示，配套 PNG 保留原分辨率。*
 
@@ -1298,7 +1298,7 @@ Copy-Item `
 
 场景只加载一次，相机依次绘制到同一输出，文件名为camera-<节点下标>.ppm；设备程序、读回与文件输出分别计时。
 
-![侧相机完整帧](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-side.png)
+![侧相机完整帧](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-side.png)
 
 *图 23-3：相同世界从第二台相机观察，模型、材质和灯光没有为这张图另建一套。*
 
@@ -1367,7 +1367,7 @@ Copy-Item `
 
 ### 24.3 一帧的完整调用链
 
-![从文件到像素的调用链](https://raw.githubusercontent.com/sgua83/Blink/1e9b1b842766bd70f66fec7cd8947fc89e75248e/sample/figures/engine-book-frame.svg)
+![从文件到像素的调用链](https://raw.githubusercontent.com/sgua83/Blink/62b5cee77a77d9abc68aaabb151d2e932ed3c885/sample/figures/engine-book-frame.svg)
 
 *图 24-1：离线转换、世界准备、每次绘制、保存呈现属于不同时间尺度。不能把所有步骤都算成每帧必须重复。*
 

@@ -5,7 +5,7 @@
 
 这里提供四本中文书的完整 Markdown 正文。本 Wiki 跟随开发版 main，不等同于正式发行 SDK；使用正式版时，请以对应发行包及随包文档为准。
 
-> main · VERSION 0.14.177.62 · P4 CL 18967 · Git [`1e9b1b842766`](https://github.com/sgua83/Blink/tree/1e9b1b842766bd70f66fec7cd8947fc89e75248e)
+> main · VERSION 0.14.177.169 · P4 CL 19122 · Git [`62b5cee77a77`](https://github.com/sgua83/Blink/tree/62b5cee77a77d9abc68aaabb151d2e932ed3c885)
 
 [正式版下载 / Releases](https://github.com/sgua83/Blink/releases/latest) · [公开反馈 / Issues](https://github.com/sgua83/Blink/issues) · [Discussions](https://github.com/sgua83/Blink/discussions)
 

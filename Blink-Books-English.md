@@ -5,7 +5,7 @@
 
 These are the four complete Chinese manuscripts, with English navigation. This Wiki follows development main, not a released SDK. Use the matching release and its bundled documentation for a formal release.
 
-> main · VERSION 0.14.177.62 · P4 CL 18967 · Git [`1e9b1b842766`](https://github.com/sgua83/Blink/tree/1e9b1b842766bd70f66fec7cd8947fc89e75248e)
+> main · VERSION 0.14.177.169 · P4 CL 19122 · Git [`62b5cee77a77`](https://github.com/sgua83/Blink/tree/62b5cee77a77d9abc68aaabb151d2e932ed3c885)
 
 [正式版下载 / Releases](https://github.com/sgua83/Blink/releases/latest) · [公开反馈 / Issues](https://github.com/sgua83/Blink/issues) · [Discussions](https://github.com/sgua83/Blink/discussions)
 
