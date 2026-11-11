@@ -1,7 +1,7 @@
 <!-- Generated Blink book page; edit the authoritative manuscript. -->
-[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/2381123470597ed41c73be707588bd025aec9103/sample/%E5%B9%B6%E8%A1%8C%E7%BC%96%E7%A8%8B%E7%9A%84%E8%89%BA%E6%9C%AF.md)
+[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/%E5%B9%B6%E8%A1%8C%E7%BC%96%E7%A8%8B%E7%9A%84%E8%89%BA%E6%9C%AF.md)
 
-> 书籍快照 / Book snapshot · VERSION 0.14.177.189 · P4 CL 19155 · Git [`238112347059`](https://github.com/sgua83/Blink/tree/2381123470597ed41c73be707588bd025aec9103)。
+> 书籍快照 / Book snapshot · VERSION 0.14.177.191 · P4 CL 19157 · Git [`c4f1b4fb5e5c`](https://github.com/sgua83/Blink/tree/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2)。
 > 适用能力与历史实测版本以书中说明为准；安装工具见 [Releases](https://github.com/sgua83/Blink/releases/latest)。BLEngine 书稿中的案例不表示引擎已开源。
 
 # 并行编程的艺术
@@ -103,7 +103,7 @@ parallel (value in values) {
 
 ### 1.2　先看顺序，再看硬件
 
-![图 1-1　同一公式的串行顺序与并行元素域。步骤表示逻辑依赖，不是实测耗时。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/map-order.svg)
+![图 1-1　同一公式的串行顺序与并行元素域。步骤表示逻辑依赖，不是实测耗时。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/map-order.svg)
 
 *图 1-1　同一公式的串行顺序与并行元素域。步骤表示逻辑依赖，不是实测耗时。*
 
@@ -111,7 +111,7 @@ parallel (value in values) {
 
 这种一条输入对应一条输出的模式叫 map，即逐元素变换。
 
-![图 1-2　逻辑元素、CPU 工作范围和 GPU 工作组属于不同层次。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/map-hardware.svg)
+![图 1-2　逻辑元素、CPU 工作范围和 GPU 工作组属于不同层次。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/map-hardware.svg)
 
 *图 1-2　逻辑元素、CPU 工作范围和 GPU 工作组属于不同层次。*
 
@@ -213,7 +213,7 @@ u32 main() on cpu {
 
 以上应用以正式工具 0.14.169.59 编译、链接并执行。部署时带上链接器生成的配套 DLL；GPU 仍需满足程序要求的 Vulkan 能力。
 
-![逐元素变换的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/execution-map.svg)
+![逐元素变换的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/execution-map.svg)
 
 *历史模块运行记录（2026-10-26）：程序入口与实际执行输出节选，数值读取自 BLDATA 文件。*
 
@@ -240,7 +240,7 @@ u32 main() on cpu {
 
 C++ 串行为 **17.512 ms**，B 语言 CPU 并行 为 **14.627 ms**，加速 **1.20 倍**；B 语言 GPU 并行 驻留执行为 **4.143 ms**，加速 **4.23 倍**。比较的仍是开头那一个公式。
 
-![逐元素变换的串行与并行效率](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-map.svg)
+![逐元素变换的串行与并行效率](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-map.svg)
 
 *实测记录：map。每次变换都读取并更新同一批数字；三种执行得到的最终结果相同。*
 
@@ -250,7 +250,7 @@ C++ 串行为 **17.512 ms**，B 语言 CPU 并行 为 **14.627 ms**，加速 **1
 
 如果这批数据要从主存上传、完成变换后再读回，GPU 的完整用时为 1102.336 ms。对于这样简单的乘加，搬运远比公式昂贵；已经在主存的数据可以直接选择更快的 B 语言 CPU 并行 版本，已经驻留 GPU 的数据则能继续利用设备计算。
 
-![同一公式的计时范围与数据位置](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-scope.svg)
+![同一公式的计时范围与数据位置](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-scope.svg)
 
 *图 1-3　先比较同样的计算，再把真实的数据交付成本加回来。*
 
@@ -306,7 +306,7 @@ B 的普通 `parallel` 为每个实例分配当前元素的独占写权限。共
 
 访问权限约束读写冲突；公式、数值精度和业务规则仍由算法决定。
 
-![图 2-1　争写会丢失更新；独占输出把写入责任分开。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/ownership.svg)
+![图 2-1　争写会丢失更新；独占输出把写入责任分开。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/ownership.svg)
 
 *图 2-1　争写会丢失更新；独占输出把写入责任分开。*
 
@@ -349,7 +349,7 @@ reduce_sum(input.value, total.value);
 
 `input.value` 表示全部输入记录的 value 字段；`total.value` 是长度为一的结果字段。这里写的是集合意图，编译器负责展开集合算法。
 
-![图 3-1　线性累加链与分层归约。上行中的同层摘要可以独立计算。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/reduce-tree.svg)
+![图 3-1　线性累加链与分层归约。上行中的同层摘要可以独立计算。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/reduce-tree.svg)
 
 *图 3-1　线性累加链与分层归约。上行中的同层摘要可以独立计算。*
 
@@ -481,7 +481,7 @@ u32 main() on cpu {
 
 以上应用以正式工具 0.14.169.59 编译、链接并执行。部署时带上链接器生成的配套 DLL；GPU 仍需满足程序要求的 Vulkan 能力。
 
-![求和归约的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/execution-reduce.svg)
+![求和归约的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/execution-reduce.svg)
 
 *历史模块运行记录（2026-10-26）：程序入口与实际执行输出节选，数值读取自 BLDATA 文件。*
 
@@ -499,7 +499,7 @@ C++ 串行为 **0.542 ms**，B 语言 CPU 并行 为 **0.311 ms**，加速 **1.7
 每个输入只做一次整数累加，优化后的串行版本已经很紧凑。B 语言 CPU 并行 将一千万项分成范围并行求和，再合并摘要；GPU 的提交与等待开销在这种轻计算中占比更大。初始数据循环为 [3,1,4,2]，总和为两千五百万；三种版本的整数结果相同。
 
 
-![求和归约同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-reduce.svg)
+![求和归约同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-reduce.svg)
 
 *实测记录：reduce。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -527,7 +527,7 @@ C++ 串行为 **0.542 ms**，B 语言 CPU 并行 为 **0.311 ms**，加速 **1.7
 
 每一层的多个节点可以同时处理。扫描把线性累加改写为区间摘要与前缀传播，从而缩短依赖链。
 
-![图 4-1　扫描的上行摘要与下行前缀。右区间继承左区间总量。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/scan-tree.svg)
+![图 4-1　扫描的上行摘要与下行前缀。右区间继承左区间总量。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/scan-tree.svg)
 
 *图 4-1　扫描的上行摘要与下行前缀。右区间继承左区间总量。*
 
@@ -666,7 +666,7 @@ u32 main() on cpu {
 
 以上应用以正式工具 0.14.169.59 编译、链接并执行。部署时带上链接器生成的配套 DLL；GPU 仍需满足程序要求的 Vulkan 能力。
 
-![独占前缀和的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/execution-scan.svg)
+![独占前缀和的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/execution-scan.svg)
 
 *历史模块运行记录（2026-10-26）：程序入口与实际执行输出节选，数值读取自 BLDATA 文件。*
 
@@ -684,7 +684,7 @@ C++ 串行为 **31.031 ms**，B 语言 CPU 并行 为 **37.428 ms**，B 语言 G
 输入循环为 [3,1,4,2]，三种版本的全部前缀相同。串行循环带着一个累加器向前推进；并行扫描先产生范围摘要，再传播前缀。树形组织增加了辅助工作，却能缩短长序列的关键依赖。
 
 
-![独占前缀和同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-scan.svg)
+![独占前缀和同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-scan.svg)
 
 *实测记录：scan。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -724,7 +724,7 @@ void select(read dataset<Item> input, write dataset<Item> selected,
 
 ### 5.2　怎样让并行写入仍然保持顺序
 
-![图 5-1　保留标记的前缀和，为每条保留记录分配唯一的稳定位置。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compact-prefix.svg)
+![图 5-1　保留标记的前缀和，为每条保留记录分配唯一的稳定位置。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compact-prefix.svg)
 
 *图 5-1　保留标记的前缀和，为每条保留记录分配唯一的稳定位置。*
 
@@ -909,7 +909,7 @@ u32 main() on cpu {
 
 以上应用以正式工具 0.14.169.59 编译、链接并执行。部署时带上链接器生成的配套 DLL；GPU 仍需满足程序要求的 Vulkan 能力。
 
-![筛选流水线的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/execution-pipeline.svg)
+![筛选流水线的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/execution-pipeline.svg)
 
 *历史模块运行记录（2026-10-26）：程序入口与实际执行输出节选，数值读取自 BLDATA 文件。*
 
@@ -928,7 +928,7 @@ C++ 串行为 **87.088 ms**，B 语言 CPU 并行 为 **92.570 ms**，B 语言 G
 
 当前 B 语言 CPU 并行 用时 92.570 ms，尚慢于本例的串行版本；同一套稳定语义在 GPU 上实现了 1.94 倍加速。算法形状、后端实现和硬件适配要一起考虑。
 
-![稳定筛选同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-compact.svg)
+![稳定筛选同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-compact.svg)
 
 *实测记录：compact。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -1016,11 +1016,11 @@ compact 后的 id 为 `[0,2,4,6]`；稳定排序后变成 `[4,2,0,6]`。两个 k
 
 此时 units 是 `[5,3,1,7]`，独占扫描为 `[0,5,8,9]`，总和为 16。你能在纸上解释每个数，就已经理解了这条并行流水线的语义。
 
-![图 6-1　筛选、排序与统计的具体中间结果。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/pipeline-stages.svg)
+![图 6-1　筛选、排序与统计的具体中间结果。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/pipeline-stages.svg)
 
 *图 6-1　筛选、排序与统计的具体中间结果。*
 
-![图 6-2　用三种键理解稳定定位。图中是单轮原理示意。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/sort-pass.svg)
+![图 6-2　用三种键理解稳定定位。图中是单轮原理示意。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/sort-pass.svg)
 
 *图 6-2　用三种键理解稳定定位。图中是单轮原理示意。*
 
@@ -1056,7 +1056,7 @@ C++ 串行为 **116.764 ms**，B 语言 CPU 并行 为 **50.966 ms**，B 语言 
 初始一千万条记录筛选后留下五百万条。C++ 对照同样完成稳定筛选、std::stable_sort、前缀与总量；没有拿一个局部步骤去比较整条链。B 语言 GPU 并行 的主时间覆盖全部阶段及其依赖，并把有效数量留在设备上供后续阶段消费。
 
 
-![完整筛选流水线同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-pipeline.svg)
+![完整筛选流水线同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-pipeline.svg)
 
 *实测记录：pipeline。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -1111,7 +1111,7 @@ parallel (cell in cells) {
 
 第一块的 total 都是 10，before 是 `[0,1,3,6]`，减去均值后的 centered 是 `[-1.5,-0.5,0.5,1.5]`。第二块 total 是 11，before 是 `[0,5]`，centered 是 `[-0.5,0.5]`。
 
-![图 7-1　块内需要合作，块间可以独立。尾块均值使用真实长度。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/tile-steps.svg)
+![图 7-1　块内需要合作，块间可以独立。尾块均值使用真实长度。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/tile-steps.svg)
 
 *图 7-1　块内需要合作，块间可以独立。尾块均值使用真实长度。*
 
@@ -1153,7 +1153,7 @@ parallel (cell in cells) {
 
 GPU 在同一个内核内完成静态发布与后续集合；CPU 则在原生范围内按块执行，发布过程直接融入块内计算。
 
-![图 7-2　发布点区分生产与消费，不能在其他 lane 尚未写入时读取新版本。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/publish-steps.svg)
+![图 7-2　发布点区分生产与消费，不能在其他 lane 尚未写入时读取新版本。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/publish-steps.svg)
 
 *图 7-2　发布点区分生产与消费，不能在其他 lane 尚未写入时读取新版本。*
 
@@ -1295,7 +1295,7 @@ u32 main() on cpu {
 
 以上应用以正式工具 0.14.169.59 编译、链接并执行。部署时带上链接器生成的配套 DLL；GPU 仍需满足程序要求的 Vulkan 能力。
 
-![块内协作的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/execution-tiles.svg)
+![块内协作的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/execution-tiles.svg)
 
 *历史模块运行记录（2026-10-26）：程序入口与实际执行输出节选，数值读取自 BLDATA 文件。*
 
@@ -1313,7 +1313,7 @@ C++ 串行为 **7.999 ms**，B 语言 CPU 并行 为 **5.429 ms**，B 语言 GPU
 性能输入循环为 1 到 17，块宽选择 32。C++ 对照按块先求总量，再一次生成前缀与去中心结果，避免每个元素重复求和。B 的完整 analyze 同时包含快照、块内总量、前缀以及 cooperative center，计时覆盖这些工作。
 
 
-![块内协作同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-tiles.svg)
+![块内协作同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-tiles.svg)
 
 *实测记录：tiles。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -1424,7 +1424,7 @@ u32 main() on cpu {
 
 以上应用以正式工具 0.14.169.59 编译、链接并执行。部署时带上链接器生成的配套 DLL；GPU 仍需满足程序要求的 Vulkan 能力。
 
-![发布后协作的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/execution-publish.svg)
+![发布后协作的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/execution-publish.svg)
 
 *历史模块运行记录（2026-10-26）：程序入口与实际执行输出节选，数值读取自 BLDATA 文件。*
 
@@ -1442,7 +1442,7 @@ C++ 串行为 **7.780 ms**，B 语言 CPU 并行 为 **5.077 ms**，B 语言 GPU
 块宽为 32，factor=2。C++ 对照在块内变换、求和并写出去中心结果；B 将发布点与后续协作保留在块内执行。三种实现最终的 value、total、centered 相同，测量包含发布所需的同步。
 
 
-![发布后协作同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-publish.svg)
+![发布后协作同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-publish.svg)
 
 *实测记录：publish。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -1552,7 +1552,7 @@ identity 是空区间的摘要，表示 `x -> x`；compose 按先 a 后 b 的顺
 
 四次 `(2,1)` 的独占扫描为 `(1,0)、(2,1)、(4,3)、(8,7)`，最后总变换为 `(16,15)`。初始 x=3 时，最终结果就是 16*3+15=63，与逐次执行完全对应。
 
-![图 9-1　把有依赖的操作链变成可组合摘要，再把摘要作用于初值。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/algebra-tree.svg)
+![图 9-1　把有依赖的操作链变成可组合摘要，再把摘要作用于初值。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/algebra-tree.svg)
 
 *图 9-1　把有依赖的操作链变成可组合摘要，再把摘要作用于初值。*
 
@@ -1691,7 +1691,7 @@ u32 main() on cpu {
 
 以上应用以正式工具 0.14.169.59 编译、链接并执行。部署时带上链接器生成的配套 DLL；GPU 仍需满足程序要求的 Vulkan 能力。
 
-![仿射组合的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/execution-algebra.svg)
+![仿射组合的编译与执行结果](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/execution-algebra.svg)
 
 *历史模块运行记录（2026-10-26）：程序入口与实际执行输出节选，数值读取自 BLDATA 文件。*
 
@@ -1710,7 +1710,7 @@ C++ 对照一次遍历同时生成所有前缀和总变换；B 同样输出这�
 
 当前 B 语言 CPU 并行 用时 89.177 ms，串行版本用时 73.050 ms；并行算法的辅助遍历在这一端尚未换来收益。GPU 上的同一组扫描与归约则缩短到 24.631 ms。
 
-![仿射扫描与归约同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-algebra.svg)
+![仿射扫描与归约同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-algebra.svg)
 
 *实测记录：algebra。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -1754,7 +1754,7 @@ atomic_add(bins[k].count, 1, relaxed);
 
 原子加保证这一个位置的修改不可被相互覆盖；relaxed 不自动发布其他位置的数据，也不是全域屏障。release/acquire 只有满足实际同步关系时才建立相应可见性，不能让任意跨工作组自旋算法获得推进保证。
 
-![图 10-1　原子操作串行化同一位置的修改，但不自动发布其他数据。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/atomic-order.svg)
+![图 10-1　原子操作串行化同一位置的修改，但不自动发布其他数据。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/atomic-order.svg)
 
 *图 10-1　原子操作串行化同一位置的修改，但不自动发布其他数据。*
 
@@ -1873,7 +1873,7 @@ integrate 和 energy 具有同一元素域，且这里的能量只读取自己�
 
 显式 `phase;` 会保留阶段边界。它应表达真实需要的全域阶段，不要在每个函数后机械插入，以免抹掉本来可以融合的关系。
 
-![图 11-1　粒子内部的顺序、粒子之间的并行与全体归约是三个层次。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/particle-stages.svg)
+![图 11-1　粒子内部的顺序、粒子之间的并行与全体归约是三个层次。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/particle-stages.svg)
 
 *图 11-1　粒子内部的顺序、粒子之间的并行与全体归约是三个层次。*
 
@@ -1921,7 +1921,7 @@ C++ 串行为 **37.611 ms**，B 语言 CPU 并行 为 **11.433 ms**，B 语言 G
 这里直接调用 BLEngine 的 step<BLBody<float3,3>>，一次执行完成中心力场、速度、位置和能量更新。C++ 使用相同初值、f32 公式与时间步长。积分和能量的模块化写法都保留在 B 源码中；测量比较的是它们实际生成并执行后的整体结果。B 语言 CPU 并行 与 C++ 的逐粒子结果相同，GPU 的最大绝对差约为 `4e-9`。
 
 
-![粒子更新同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-bodies.svg)
+![粒子更新同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-bodies.svg)
 
 *实测记录：bodies。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -1940,7 +1940,7 @@ C++ 串行为 **41.679 ms**，B 语言 CPU 并行 为 **16.654 ms**，B 语言 G
 
 最终总能量，C++ f32 线性累加为 5900.7324，B 语言 CPU 并行 为 6297.6167，B 语言 GPU 并行 为 6297.613。将同一组粒子的 f32 能量以 f64 累加，参考值约为 6297.612947。第 3.4 节所讲的分组与舍入在这里真实出现：串行顺序并不自动意味着更准确，树形与分块归约也要结合数值要求评价。
 
-![粒子更新与总能量同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-body_total.svg)
+![粒子更新与总能量同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-body_total.svg)
 
 *实测记录：body_total。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -1988,7 +1988,7 @@ parallel (pixel in display) {
 
 这里内部采样到输出的具体比例属于当前消费者，不是 B 语言的规定。这个算法的可读性来自“输入集合、当前输出、显式寻址与数学”，而不是某个固定屏幕尺寸。
 
-![图 12-1　每个输出收集只读输入，独占写入自己的最终颜色。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/gather-output.svg)
+![图 12-1　每个输出收集只读输入，独占写入自己的最终颜色。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/gather-output.svg)
 
 *图 12-1　每个输出收集只读输入，独占写入自己的最终颜色。*
 
@@ -2008,7 +2008,7 @@ C++ 串行为 **20.725 ms**，B 语言 GPU 并行 驻留执行为 **2.115 ms**�
 该实测直接调用引擎的通用 resolve 入口，尺寸选择 1000×1000 输出、2×2 内部采样：读取四百万份采样，输出一百万个显示像素。C++ 对照包含相同的全部颜色计算，最终 BGRA 整数逐项相同。这个正式 B 入口为 on gpu，因此这里只比较 C++ 串行与 B 语言 GPU 并行。
 
 
-![一百万个显示像素的采样转换实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-resolve.svg)
+![一百万个显示像素的采样转换实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-resolve.svg)
 
 *实测记录：resolve。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -2060,7 +2060,7 @@ C++ 串行为 **33.772 ms**，B 语言 CPU 并行 为 **27.250 ms**，B 语言 G
 输入包含非对角项且保持可逆，C++ 和 B 都为每份仿射变换生成法线矩阵。三种实现的最大绝对差约为 `6e-8`。这里每份输出的公式更多，独立实例也更多，GPU 因而能把同一个“只读输入、独占输出”的形状变成可观的吞吐。
 
 
-![法线矩阵同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-transforms.svg)
+![法线矩阵同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-transforms.svg)
 
 *实测记录：transforms。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -2129,7 +2129,7 @@ float3 ggx_surface(float3 normal, float3 view, float3 light, float3 base, f32 ro
 
 数学函数专注于输入与公式，外层并行域负责把它应用到一组元素。
 
-![图 13-1　相同函数可在不同元素上经过不同路径。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/shading-lanes.svg)
+![图 13-1　相同函数可在不同元素上经过不同路径。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/shading-lanes.svg)
 
 *图 13-1　相同函数可在不同元素上经过不同路径。*
 
@@ -2190,7 +2190,7 @@ C++ 串行为 **489.394 ms**，B 语言 CPU 并行 为 **39.820 ms**，B 语言 
 
 一个点上的采样、分支与公式仍按依赖顺序完成；一千万个点之间的独立工作，使这些普通数学函数得以充分展开。
 
-![纹理采样与 GGX同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/performance-shade.svg)
+![纹理采样与 GGX同条件性能实测](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/performance-shade.svg)
 
 *实测记录：shade。GPU 主时间包含命令组织、提交与实际完成等待；数据往返单列。*
 
@@ -2213,7 +2213,7 @@ trace<N,W,H,S>(pixels,instances,overlays,surfaces,normal_matrices,cameras,lights
 
 这条链包含两个层次：阶段内部的大量元素实例，以及阶段之间的生产消费依赖。像素、粒子与筛选记录虽然来自不同领域，却可以用相同的依赖语言来理解。
 
-![图 13-2　阶段内并行与阶段间依赖共同构成程序；提交不等于设备完成。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/frame-dependency.svg)
+![图 13-2　阶段内并行与阶段间依赖共同构成程序；提交不等于设备完成。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/frame-dependency.svg)
 
 *图 13-2　阶段内并行与阶段间依赖共同构成程序；提交不等于设备完成。*
 
@@ -2237,7 +2237,7 @@ C/C++ 继续是重要工具。学习 B 的价值，在于训练一种更能利�
 
 Blink 的 bc 可以输出 Windows x64 DLL，并生成 C/C++ 头文件、导入库与 Rust 绑定。C++ 和 Rust 调用同一个 DLL；Rust 也保留直接使用 blanguage、blcompute 的原生入口。
 
-![图 14-1　同一份 B 语言程序的两种宿主，以及它们共同使用的 CPU／GPU 执行框架。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/interop-hosts.svg)
+![图 14-1　同一份 B 语言程序的两种宿主，以及它们共同使用的 CPU／GPU 执行框架。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/interop-hosts.svg)
 
 *图 14-1　B 负责算法与并行关系；宿主组织应用，执行框架拥有本次原生资源与完成等待。*
 
@@ -2327,7 +2327,7 @@ rustc --edition=2024 -C opt-level=3 `
 .\target\interop\map-rust.exe
 ```
 
-![图 14-2　C、C++ 与 Rust 调用同一 DLL 的实际输出。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/interop-map-run.svg)
+![图 14-2　C、C++ 与 Rust 调用同一 DLL 的实际输出。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/interop-map-run.svg)
 
 *图 14-2　输出摘录自三个原生宿主，按阅读版式重排；数组均由各自宿主创建。*
 
@@ -2405,7 +2405,7 @@ void render(
 }
 ```
 
-![图 14-3　串行逐个处理像素，并行同时推进多个像素；每个像素内部保留递推顺序。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/interop-fractal-work.svg)
+![图 14-3　串行逐个处理像素，并行同时推进多个像素；每个像素内部保留递推顺序。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/interop-fractal-work.svg)
 
 *图 14-3　pixel 对应 C++ 的 pixels[i]。外层工作域展开，内层 while 保持算法需要的先后关系。*
 
@@ -2450,7 +2450,7 @@ rustc --edition=2024 -C opt-level=3 `
 .\target\interop\rust.exe gpu
 ```
 
-![图 14-4　一百万像素的完整 DLL 调用耗时；CPU 输出与各自串行对照逐项相同。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/interop-performance.svg)
+![图 14-4　一百万像素的完整 DLL 调用耗时；CPU 输出与各自串行对照逐项相同。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/interop-performance.svg)
 
 *图 14-4　9950X／RX 9070 GRE 上的 Release 原生执行。每次只计算一张图，包含 DLL 调用和本次存储准备；GPU 还包括上传、提交、实际完成等待与输出读回。*
 
@@ -2458,7 +2458,7 @@ rustc --edition=2024 -C opt-level=3 `
 
 计时沿用第 10 章的方法，取多次单次运行的中位数。图中的串行时间分别属于 C++ 与 Rust 自己的实现，不能拿两种宿主的加速倍数直接评价语言优劣。CPU 的校验和均为 60267434，所有像素的迭代次数与对应串行对照相同。
 
-![图 14-5　由 B 程序计算的分形图像。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/interop-fractal.jpg)
+![图 14-5　由 B 程序计算的分形图像。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/interop-fractal.jpg)
 
 *图 14-5　C++ 宿主调用 B 后生成的灰度图。一百万个像素各自迭代，组合出完整轮廓。*
 
@@ -2470,7 +2470,7 @@ rustc --edition=2024 -C opt-level=3 `
 
 宿主的普通串行循环直接读写自己的数组。DLL 调用则跨过一个真实接口边界：宿主交付数据，执行框架准备本次存储，完成计算，再将输出交回。
 
-![图 14-6　串行循环、CPU DLL 与 GPU DLL 各自完成一次任务的实际过程。](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/interop-execution.svg)
+![图 14-6　串行循环、CPU DLL 与 GPU DLL 各自完成一次任务的实际过程。](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/interop-execution.svg)
 
 *图 14-6　箭头表示执行先后。每次 run 返回时，设备已经完成，输出已经位于宿主数组中；图中不表示时间比例。*
 
@@ -2680,13 +2680,13 @@ DLL 原生接入已执行 C、C++、Rust 三种宿主；带填充的向量／数
 
 ### B.4　来源与进一步阅读
 
-语言事实以本项目 `Open/Docs/BLanguage.md`、[语言规范](https://github.com/sgua83/Blink/blob/2381123470597ed41c73be707588bd025aec9103/Open/Docs/BLanguage.md) 及 `crates/blanguage`、`crates/blcompute` 实现为依据。常规应用以 `sample/applications` 的 main、target 与显式传输为依据；模块运行器仅用于本书明确标注的后端隔离测试；性能对照使用 `sample/performance`；C/C++ 与 Rust 的 DLL 接入使用 `sample/interop`，接口范围见 `Open/Docs/NativeInterop.md`。
+语言事实以本项目 `Open/Docs/BLanguage.md`、[语言规范](https://github.com/sgua83/Blink/blob/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/Open/Docs/BLanguage.md) 及 `crates/blanguage`、`crates/blcompute` 实现为依据。常规应用以 `sample/applications` 的 main、target 与显式传输为依据；模块运行器仅用于本书明确标注的后端隔离测试；性能对照使用 `sample/performance`；C/C++ 与 Rust 的 DLL 接入使用 `sample/interop`，接口范围见 `Open/Docs/NativeInterop.md`。
 
-BLEngine 摘录来自 `Programs/simulation/bodies.*`、`Programs/simulation/statistics.*`、`Programs/math/field.*`、`Programs/scene/transforms.*`、`Programs/render/resolve.*`、`Programs/stella/surface.*`、`Programs/material/surface.*`、`Programs/material/textured.*` 和 `Programs/render/frame.*`。各处仅摘读说明语言思想所需部分，完整接口与资源绑定保留在原项目。可运行的混合教材副本另行维护，其四种 f32 维度约束与当前哈希见[随书教学来源](https://github.com/sgua83/Blink/blob/2381123470597ed41c73be707588bd025aec9103/sample/hybrid/BLEngine%E6%91%98%E5%BD%95%E6%9D%A5%E6%BA%90.md)。
+BLEngine 摘录来自 `Programs/simulation/bodies.*`、`Programs/simulation/statistics.*`、`Programs/math/field.*`、`Programs/scene/transforms.*`、`Programs/render/resolve.*`、`Programs/stella/surface.*`、`Programs/material/surface.*`、`Programs/material/textured.*` 和 `Programs/render/frame.*`。各处仅摘读说明语言思想所需部分，完整接口与资源绑定保留在原项目。可运行的混合教材副本另行维护，其四种 f32 维度约束与当前哈希见[随书教学来源](https://github.com/sgua83/Blink/blob/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/hybrid/BLEngine%E6%91%98%E5%BD%95%E6%9D%A5%E6%BA%90.md)。
 
 前缀扫描可进一步阅读 Guy E. Blelloch 的 [Prefix Sums and Their Applications](https://www.cs.cmu.edu/~guyb/papers/Ble93.pdf)，将其中的树形上扫与下扫，同第 4 章的摘要与传播过程对照。
 
-摘录版本与 SHA-256 见 [BLEngine 摘录来源](https://github.com/sgua83/Blink/blob/2381123470597ed41c73be707588bd025aec9103/sample/BLEngine%E6%91%98%E5%BD%95%E6%9D%A5%E6%BA%90.md)。原项目后续演进以正式源码为准。
+摘录版本与 SHA-256 见 [BLEngine 摘录来源](https://github.com/sgua83/Blink/blob/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/BLEngine%E6%91%98%E5%BD%95%E6%9D%A5%E6%BA%90.md)。原项目后续演进以正式源码为准。
 
 跨语言边界可继续阅读 [Microsoft DLL 使用指南](https://learn.microsoft.com/en-us/cpp/build/walkthrough-creating-and-using-a-dynamic-link-library-cpp)、[Rust extern 块](https://doc.rust-lang.org/reference/items/external-blocks.html)和 [Rust 链接规则](https://doc.rust-lang.org/reference/linkage.html)。
 
