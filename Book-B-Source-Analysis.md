@@ -1,7 +1,7 @@
 <!-- Generated Blink book page; edit the authoritative manuscript. -->
-[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/B%E8%AF%AD%E8%A8%80%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.md)
+[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/2381123470597ed41c73be707588bd025aec9103/sample/B%E8%AF%AD%E8%A8%80%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.md)
 
-> 书籍快照 / Book snapshot · VERSION 0.14.177.188 · P4 CL 19153 · Git [`f92c2352872d`](https://github.com/sgua83/Blink/tree/f92c2352872d68f37d959bbfa883c03382f9e77a)。
+> 书籍快照 / Book snapshot · VERSION 0.14.177.189 · P4 CL 19155 · Git [`238112347059`](https://github.com/sgua83/Blink/tree/2381123470597ed41c73be707588bd025aec9103)。
 > 适用能力与历史实测版本以书中说明为准；安装工具见 [Releases](https://github.com/sgua83/Blink/releases/latest)。BLEngine 书稿中的案例不表示引擎已开源。
 
 # B 语言源码分析
@@ -18,11 +18,11 @@
 
 遇到必要知识，我们先用能手算的例子说明，再进入源码。例如，先看乘法为什么应先于加法组成语法树，再看解析函数；先理解“两个值还要同时用，所以不能占同一个寄存器”，再看寄存器分配；先区分“工作已提交”和“工作已完成”，再看 GPU 资源释放。
 
-书稿的公开阅读快照为 **Blink P4 CL19111／v0.14.177.162**，对应[公开源码快照](https://github.com/sgua83/Blink/tree/74a2b47a109b4516c21c99590e68c9118ab9ac11)。现行源码节选随实现更新，仅为排版去除共同缩进；当前行范围和文件 SHA256 记录在 `compiler/源码版本索引.json`。手算、伪代码与示意图用于解释；历史运行图另注明当时的输入和日期。
+本版按 **Blink P4 CL19111／v0.14.177.162** 阅读实现，对应[公开源码快照](https://github.com/sgua83/Blink/tree/74a2b47a109b4516c21c99590e68c9118ab9ac11)。源码节选逐段核对，仅为排版去除共同缩进；行范围和文件 SHA256 记录在 `compiler/源码版本索引.json`。手算、伪代码与示意图用于解释；历史运行图另注明当时的输入和日期。
 
 当前实现包括自研前端、并行中间表示、Windows x64／SPIR-V 后端及 CPU／Vulkan 执行框架，也能把普通 CPU 应用编译为目标文件，再由独立链接器生成可执行程序。普通 CPU 原生调用、递归与有限独立模块已有实现；完整模块／资源契约、其他目标调用、一般异步应用、基础库与跨平台能力仍分别开放。
 
-![源码与底层知识总图](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-overview.svg)
+![源码与底层知识总图](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-overview.svg)
 
 *图 0-1：前端回答“这段程序是什么意思”，后端回答“怎样表达给处理器”，执行框架回答“怎样使它真实运行”。箭头经过的每个对象都将在正文展开。*
 
@@ -163,7 +163,7 @@ brun先接收精确的`cpu`／`gpu`后端，其他值直接交回参数错误；
 正文节选对应当前源码，位置见现行源码索引；修订和原生运行历史只在P4双台账记录。
 
 
-![2026-10-27 的模块运行记录](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-run.svg)
+![2026-10-27 的模块运行记录](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-run.svg)
 
 *历史运行图：CL13553 的阶段、布局与四元素结果；命令和产物按原始版本解释。*
 
@@ -230,7 +230,7 @@ pub fn vector(s: Scalar, n: usize) -> Self {
 
 不要从“内容十二字节”推出“任何地方都连续十二字节”。记录中的字段、矩阵的行、整个 dataset 的 stride 都要按编译器布局处理。C++ 或 Rust 的同名类型也未必具有相同布局。
 
-![记录布局和地址计算](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-memory.svg)
+![记录布局和地址计算](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-memory.svg)
 
 *图 2-1：字段内容、对齐空白、完整记录间隔是三个不同概念。编译器给出统一布局，两个后端和执行框架共同消费。*
 
@@ -328,9 +328,10 @@ pub fn parse(source: Source) -> Result<syntax::Module> {
 
 公开入口由 `crates/blanguage/src/lib.rs` 导出，源码装入实现位于 `crates/blanguage/src/frontend.rs`。公开接口 `compile` 编译入口模块，`compile_entry` 选择具体入口，`check` 允许只检查函数库，不要求伪造一个算法入口。
 
-源码节选：`crates/blanguage/src/frontend.rs:142`。
+源码节选：`crates/blanguage/src/frontend.rs:157`。
 
 ```rust
+
 pub fn compile(path: &Path, module_root: &Path) -> Result<Compilation> {
     compile_module(path, module_root, true, None, &[])
 }
@@ -364,7 +365,7 @@ pub fn compile_entry_with_modules(
 
 A 导入 B、B 又导入 A 可以形成合法的函数引用。装载器先确认模块身份，再检查声明、类型和实现；导入成环与无法形成有限布局的按值递归不是同一种问题。
 
-源码节选：`crates/blanguage/src/frontend.rs:582`。
+源码节选：`crates/blanguage/src/frontend.rs:598`。
 
 ```rust
 if let Some(name) = import
@@ -480,7 +481,7 @@ Rust入口拥有Vec，按源码n字节最多n个非空token加EOF的数学上界
 
 语法树把这种关系保存下来。树中节点回答“做什么”，子节点回答“对什么做”。它比原始字符串更适合检查、重写和代码生成。
 
-![算式、token 与语法树](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-ast.svg)
+![算式、token 与语法树](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-ast.svg)
 
 *图 6-1：词法得到顺序单元，语法建立嵌套关系。树上的位置表示运算优先级，不表示硬件线程。*
 
@@ -745,7 +746,7 @@ Scalar明确描述各数值类型的实际大小与对齐：窄整数为一／�
 
 “同一个函数能处理不同类型”有两种很不同的实现：运行时判断类型，或者编译前形成具体实例。Blink 当前主要采用后者。
 
-源码节选：`crates/blanguage/src/generics.rs:42`。
+源码节选：`crates/blanguage/src/generics.rs:11`。
 
 ```rust
 #[derive(Default)]
@@ -767,7 +768,7 @@ impl Bindings {
 
 `Bindings.types` 把类型形参映射到实际类型，`Bindings.values` 保存 const 整数实参。实例按这些绑定读取同一份源定义，形成自己的类型、合同和 IR，而不是为每一组实参重写一棵语法树。
 
-有限类型集合和 const 取值可以形成多个具体组合。五种内置数值类型族共用 B 的有序成员表。约束检查直接比较已绑定的规范名称，有限实例按同一顺序取得类型实参；命名集合由原声明和实际类型求值交出名义成员。B 遍历这些类型和 const 的组合，检查器按实际绑定解释同一份源定义。开放形参由实际调用给出实参。
+有限类型集合和 const 取值可以形成多个具体组合。当前 B 模块遍历这些组合，检查器按每一组实际绑定解释源定义；开放形参则等到实际调用给出实参。源码共享与实例独立分析是两层关系。
 
 例如一个宽度为四的固定数组与宽度为八的固定数组，存储、循环形状或协作工作量可能不同。把宽度在编译期确定，后端就能计算实际布局；代价是可能产生多个实例，编译量与代码体积也会增加。
 
@@ -813,7 +814,7 @@ impl Access {
 
 原子操作能让某次访问不可分割，但不会自动消除算法顺序依赖；独占访问则从一开始避免多个实例争用同一输出位置。选择哪一种，取决于真实数据关系。
 
-![独占位置与共享访问](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-ownership.svg)
+![独占位置与共享访问](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-ownership.svg)
 
 *图 8-1：普通并行写沿当前元素的身份分开。读取其他元素需要合法只读来源；共享修改必须具有相应原子语义。*
 
@@ -944,7 +945,7 @@ self.ranges = (0..width)
 
 这里对非零取共同条件，对范围取能容纳两条路径的区间。源码中的集合交集同样只保留两侧共同成立的域关系。合流不是把每条路径的最好结论全部相加。
 
-![条件与事实的合流](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-facts.svg)
+![条件与事实的合流](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-facts.svg)
 
 *图 9-1：条件内的知识属于该路径和实际值；合流时留下共同事实。重新赋值会产生新的内容身份。*
 
@@ -1189,7 +1190,7 @@ if let Some((previous, changed)) = stages.last_mut() {
 
 源码明确检查 Map、相同域、相同前缀与筛选条件、没有要求保留的边界、没有跨元素依赖，也排除当前不能这样融合的 subgroup/tile 情况。不能只看到两个 parallel 就无条件合并。
 
-![阶段融合与跨元素依赖](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-fusion.svg)
+![阶段融合与跨元素依赖](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-fusion.svg)
 
 *图 11-1：同一元素的前后计算可组成一条流水；若第二阶段需要其他元素的完整结果，就必须保留相应阶段关系。*
 
@@ -1379,7 +1380,7 @@ fn together(&mut self, live: &BTreeSet<PrivateSlot>) {
 
 `edge` 记录冲突，`together` 将同一时刻活跃的值关联起来。实际实现还处理条件、循环、调用和可寻址局部，不能把这两段短代码当作完整分配器。
 
-![值寿命与寄存器复用](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-registers.svg)
+![值寿命与寄存器复用](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-registers.svg)
 
 *图 14-1：虚拟编号很多，物理寄存器有限。只有寿命不冲突、类别和调用规则也允许的值，才可以复用位置。*
 
@@ -1490,7 +1491,7 @@ let mut frame_layout = Frame::new(
 
 这里同时建立普通分配与可用的 packet 计划。复杂控制流、部分协作或无法这样降低的操作有其实际实现范围，书中不能把所有 B 指令都描述为已经四路 SIMD。
 
-![CPU 范围、SIMD 批次与尾部](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-cpu.svg)
+![CPU 范围、SIMD 批次与尾部](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-cpu.svg)
 
 *图 15-1：范围负责把工作交给多个工作者，SIMD 负责范围内的批量运算，尾部仍保持相同计算含义。图中的两个范围和四元素批次用于说明，不是固定线程数。*
 
@@ -1540,7 +1541,7 @@ GPU 把大量实例组织成工作组。每个实例有本组编号和组内编�
 
 要处理十项而组宽四，需要三个组，共十二个实例。最后两个位置没有真实元素，不能直接读取。普通 map 的无效实例可以不做正文；有协作屏障时，则还要考虑全组参与条件，不能让一部分实例提前退出，使其他实例永远等不到它们。
 
-![GPU 的逻辑工作安排](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-gpu.svg)
+![GPU 的逻辑工作安排](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-gpu.svg)
 
 *图 16-1：工作组组织逻辑实例，不承诺所有组同时驻留。尾部、共享内存与协作条件都必须在生成代码中落实。*
 
@@ -1689,7 +1690,7 @@ pub const PAGE_BYTES: u32 = 256 * 1024 * 1024;
 字段地址 = 页表[页号] + 页内下标 × stride + 字段偏移
 ```
 
-![GPU 逻辑记录与物理页](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-pages.svg)
+![GPU 逻辑记录与物理页](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-pages.svg)
 
 *图 19-1：逻辑下标连续，物理页不必连续。页表与数据页由同一实际存储所有者持有，地址计算来自统一类型布局。*
 
@@ -1743,7 +1744,7 @@ IR 的 reads/writes 是这类关系的重要来源，执行框架再结合传输
 
 命令中的 barrier 处理相应设备访问之间的依赖；fence 让 CPU 查询或等待一次提交是否结束。fence 不是每个元素使用的锁，也不替代程序内部的所有数据依赖。
 
-![设备依赖与 CPU 完成等待](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-sync.svg)
+![设备依赖与 CPU 完成等待](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-sync.svg)
 
 *图 20-1：A 写、B 读之间需要正确的设备依赖；CPU 取回结果需要真实完成。GPU 组内 barrier 只负责自己的协作范围，与这两者也不同。*
 
@@ -1868,7 +1869,7 @@ Completion 持有 fence 与提交状态。`wait` 调用 Vulkan 等待并保留�
 
 Submission 的 wait 先等待真实执行，取得时间查询结果，再交还 Completed。数据的未决使用标记在这里清除。后续可以继续交接设备数据，也可以读回 CPU，不强迫每次等待都下载全部结果。
 
-![提交、消费与释放的寿命线](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-lifetime.svg)
+![提交、消费与释放的寿命线](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-lifetime.svg)
 
 *图 21-1：资源沿真实消费者保留。共享和分支共享执行事实，物理存储在最后相关使用结束以后释放。*
 
@@ -1884,11 +1885,11 @@ Submission 的 wait 先等待真实执行，取得时间查询结果，再交还
 
 用四项 `[2,3,1,4]` 手算：第一层可以同时得到 `2+3=5` 和 `1+4=5`，第二层再得 `5+5=10`。三次加法分成两层，而非沿一个累计值连续等待三次。真实 GPU 实现用六十四路树；示意树说明并行原理，不保证浮点组合顺序与任何串行循环一致。
 
-![四项归约的合并树](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-reduce-tree.svg)
+![四项归约的合并树](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-reduce-tree.svg)
 
 *图 22-2：工作量和依赖深度是两个不同指标。增加并行硬件能缩短可并行部分，无法消除最后一层对前一层结果的依赖。*
 
-![归约、扫描与筛选的位置关系](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-collectives.svg)
+![归约、扫描与筛选的位置关系](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-collectives.svg)
 
 *图 22-1：归约产生摘要；扫描产生每项之前的摘要；筛选借助扫描给保留项分配互不冲突的位置。*
 
@@ -1955,7 +1956,7 @@ CPU 对各领取范围生成原生计算，得到部分结果，再按该操作�
 
 下行时，左子树收到父节点原有前缀，右子树收到“父节点前缀＋左子树总和”。根层处理后是 `[2,0,1,5]`；两个底层对子再同时处理，得到 `[0,2,5,6]`。这就把一个总摘要展开为每个位置自己的前缀。
 
-![四项 Blelloch 独占扫描](https://raw.githubusercontent.com/sgua83/Blink/f92c2352872d68f37d959bbfa883c03382f9e77a/sample/figures/compiler-scan-tree.svg)
+![四项 Blelloch 独占扫描](https://raw.githubusercontent.com/sgua83/Blink/2381123470597ed41c73be707588bd025aec9103/sample/figures/compiler-scan-tree.svg)
 
 *图 23-1：上行计算摘要，下行传播前缀。图中数组状态只是说明四项算法，实际代码还要处理多分量、尾部、组间摘要与设备存储。*
 
@@ -2150,7 +2151,7 @@ DLL 的 create 装载已生成的 CPU 代码或建立 GPU 管线，仍可能有�
 
 从 Rust 调用 B 语言程序、从 B 语言调用外部 C ABI，以及把 B 语言应用链接成 EXE，是相关但不同的路径。当前独立 `blink` 链接器消费已编译目标与原生库，生成 EXE 或 DLL；链接阶段不重新编译 B 源码。
 
-B 语言可通过 `extern "C"` 声明外部接口，并用有明确签名的 `cfn` 值和 `c_function` 交接函数地址。签名帮助核对参数与结果，外部代码、回调及数据的真实寿命仍要由相应所有者保持。资源函数、普通调用和 C ABI 的具体范围见[原生集成文档](https://github.com/sgua83/Blink/blob/f92c2352872d68f37d959bbfa883c03382f9e77a/Open/Docs/NativeInterop.md)。
+B 语言可通过 `extern "C"` 声明外部接口，并用有明确签名的 `cfn` 值和 `c_function` 交接函数地址。签名帮助核对参数与结果，外部代码、回调及数据的真实寿命仍要由相应所有者保持。资源函数、普通调用和 C ABI 的具体范围见[原生集成文档](https://github.com/sgua83/Blink/blob/2381123470597ed41c73be707588bd025aec9103/Open/Docs/NativeInterop.md)。
 
 ## 第二十七章 纹理、求交与显示：通用执行框架的边缘在哪里
 
@@ -2247,7 +2248,6 @@ python -c "import struct; from pathlib import Path; p=Path('Saved/MapCpu/values.
 | `lib.rs`、`frontend.rs` | 公开接口、模块装载、接口核对与 Compilation |
 | `lexer.rs`、`parser.rs`、`ast.rs` | 原文怎样变成 token、树与可定位诊断 |
 | `generics.rs`、`value_parameters.rs`、`type_sets.rs` | 具体类型、静态值与类型集合怎样形成实例 |
-| `bootstrap/type_families.h`、`bootstrap/type_families.b` | 内置数值类型族如何交接有序成员，供约束检查和实例展开使用 |
 | `check.rs` | 参数、资源、函数、表达式与 parallel 怎样形成 IR |
 | `check/ownership.rs`、`view.rs` | 位置身份、字段借用与只读来源怎样传递 |
 | `check/bounds.rs`、`flow.rs`、`returns.rs` | 条件、写入和合流怎样影响事实与控制流 |
@@ -2296,11 +2296,11 @@ python -c "import struct; from pathlib import Path; p=Path('Saved/MapCpu/values.
 
 ## 附录 D 版本与进一步阅读
 
-现行代码说明以源码及索引为准。历史运行图来自 2026-10-27 的 CL13553。页大小、工作组宽度、向量化范围和平台支持均按本版具体实现解释，不作为永久语言限制。
+本版代码说明与索引按 Blink P4 CL19111 固定；历史运行图来自 2026-10-27 的 CL13553。页大小、工作组宽度、向量化范围和平台支持均按本版具体实现解释，不作为永久语言限制。
 
 - [Blink 开源工程](https://github.com/sgua83/Blink)：源码、学习资料与正式 PDF。
-- [语言规则](https://github.com/sgua83/Blink/blob/f92c2352872d68f37d959bbfa883c03382f9e77a/Open/Docs/BLanguage.md)：语法、类型、访问和集合操作的正式说明。
-- [工具与能力说明](https://github.com/sgua83/Blink/blob/f92c2352872d68f37d959bbfa883c03382f9e77a/Open/Docs/GettingStarted.md)：应用、构建和当前能力范围。
+- [语言规则](https://github.com/sgua83/Blink/blob/2381123470597ed41c73be707588bd025aec9103/Open/Docs/BLanguage.md)：语法、类型、访问和集合操作的正式说明。
+- [工具与能力说明](https://github.com/sgua83/Blink/blob/2381123470597ed41c73be707588bd025aec9103/Open/Docs/GettingStarted.md)：应用、构建和当前能力范围。
 - [Microsoft x64 调用约定](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170)：参数、寄存器与栈规则。
 - [Khronos SPIR-V 规范](https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.html)：二进制格式、类型、控制流和执行环境。
 - [Khronos Vulkan 同步示例](https://docs.vulkan.org/guide/latest/synchronization_examples.html)：执行依赖与内存可见性的典型关系。
