@@ -1,7 +1,7 @@
 <!-- Generated Blink book page; edit the authoritative manuscript. -->
-[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/B%E8%AF%AD%E8%A8%80%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.md)
+[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/90046995d0668484689cb2d0e08a3ae422444c38/sample/B%E8%AF%AD%E8%A8%80%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90.md)
 
-> 书籍快照 / Book snapshot · VERSION 0.14.177.191 · P4 CL 19157 · Git [`c4f1b4fb5e5c`](https://github.com/sgua83/Blink/tree/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2)。
+> 书籍快照 / Book snapshot · VERSION 0.14.178.24 · P4 CL 19425 · Git [`90046995d066`](https://github.com/sgua83/Blink/tree/90046995d0668484689cb2d0e08a3ae422444c38)。
 > 适用能力与历史实测版本以书中说明为准；安装工具见 [Releases](https://github.com/sgua83/Blink/releases/latest)。BLEngine 书稿中的案例不表示引擎已开源。
 
 # B 语言源码分析
@@ -18,11 +18,11 @@
 
 遇到必要知识，我们先用能手算的例子说明，再进入源码。例如，先看乘法为什么应先于加法组成语法树，再看解析函数；先理解“两个值还要同时用，所以不能占同一个寄存器”，再看寄存器分配；先区分“工作已提交”和“工作已完成”，再看 GPU 资源释放。
 
-本版按 **Blink P4 CL19111／v0.14.177.162** 阅读实现，对应[公开源码快照](https://github.com/sgua83/Blink/tree/74a2b47a109b4516c21c99590e68c9118ab9ac11)。源码节选逐段核对，仅为排版去除共同缩进；行范围和文件 SHA256 记录在 `compiler/源码版本索引.json`。手算、伪代码与示意图用于解释；历史运行图另注明当时的输入和日期。
+本书按当前研发源码说明已实现行为，源码节选随MD正文同步，仅为排版去除共同缩进。每份实际源码的SHA256、节选行范围与节选字节身份记录在 `compiler/源码版本索引.json`。手算、伪代码与示意图用于解释；历史运行图另注明当时的输入和日期。
 
 当前实现包括自研前端、并行中间表示、Windows x64／SPIR-V 后端及 CPU／Vulkan 执行框架，也能把普通 CPU 应用编译为目标文件，再由独立链接器生成可执行程序。普通 CPU 原生调用、递归与有限独立模块已有实现；完整模块／资源契约、其他目标调用、一般异步应用、基础库与跨平台能力仍分别开放。
 
-![源码与底层知识总图](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-overview.svg)
+![源码与底层知识总图](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-overview.svg)
 
 *图 0-1：前端回答“这段程序是什么意思”，后端回答“怎样表达给处理器”，执行框架回答“怎样使它真实运行”。箭头经过的每个对象都将在正文展开。*
 
@@ -163,7 +163,7 @@ brun先接收精确的`cpu`／`gpu`后端，其他值直接交回参数错误；
 正文节选对应当前源码，位置见现行源码索引；修订和原生运行历史只在P4双台账记录。
 
 
-![2026-10-27 的模块运行记录](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-run.svg)
+![2026-10-27 的模块运行记录](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-run.svg)
 
 *历史运行图：CL13553 的阶段、布局与四元素结果；命令和产物按原始版本解释。*
 
@@ -197,13 +197,20 @@ brun先接收精确的`cpu`／`gpu`后端，其他值直接交回参数错误；
 
 处理器和接口通常要求某些数据从适当的地址开始。对齐为十六意味着起点是十六的整数倍。一个 `float3` 有三个四字节分量，内容共十二字节；在此版本的 B 布局中，它的对齐是十六。单独作为数组元素时，记录间隔因而是十六，而非十二。
 
-源码节选：`crates/blanguage/src/ir.rs:366`。
+源码节选：`crates/blanguage/src/ir.rs:384`。
 
 ```rust
 pub fn vector(s: Scalar, n: usize) -> Self {
     if n == 1 {
         return Self::scalar(s);
     }
+    #[cfg(feature = "compiler")]
+    let (size, align) = {
+        let layout = unsafe { vector_layout(s.size(), s.align(), n as u64) };
+        (layout.size as u32, layout.alignment)
+    };
+    #[cfg(not(feature = "compiler"))]
+    let (size, align) = (n as u32 * s.size(), s.align() * if n == 2 { 2 } else { 4 });
     Self {
         name: match s {
             Scalar::F32 => format!("float{n}"),
@@ -214,8 +221,8 @@ pub fn vector(s: Scalar, n: usize) -> Self {
         },
         arguments: Vec::new(),
         values: Vec::new(),
-        size: n as u32 * s.size(),
-        align: s.align() * if n == 2 { 2 } else { 4 },
+        size,
+        align,
         components: (0..n).map(|i| (s, i as u32 * s.size())).collect(),
         fields: Vec::new(),
         view: None,
@@ -228,15 +235,17 @@ pub fn vector(s: Scalar, n: usize) -> Self {
 }
 ```
 
+编译角色把实际标量字节宽度、对齐与分量数交给B的vector_layout，读取布局描述后构造原Ty。关闭compiler的运行角色保留既定ABI计算，不因构造运行期类型而依赖源前端或种子。布局描述和最终类型分别由原生产者持有。
+
 不要从“内容十二字节”推出“任何地方都连续十二字节”。记录中的字段、矩阵的行、整个 dataset 的 stride 都要按编译器布局处理。C++ 或 Rust 的同名类型也未必具有相同布局。
 
-![记录布局和地址计算](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-memory.svg)
+![记录布局和地址计算](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-memory.svg)
 
 *图 2-1：字段内容、对齐空白、完整记录间隔是三个不同概念。编译器给出统一布局，两个后端和执行框架共同消费。*
 
 ### 2.3 源码中的 Ty 保存了什么
 
-源码节选：`crates/blanguage/src/ir.rs:160`。
+源码节选：`crates/blanguage/src/ir.rs:178`。
 
 ```rust
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -296,15 +305,17 @@ C 结构体保存字段，Rust 的 `struct` 也如此。Rust 的 `enum` 还可�
 
 `Result<T,E>` 表示成功或错误：`Ok(value)` 与 `Err(error)`。函数调用后面的 `?` 表示成功就取出结果，失败就把错误交还上层。它不是重新尝试，也不是忽略错误。
 
-源码节选：`crates/blanguage/src/parser.rs:42`。
+源码节选：`crates/blanguage/src/parser.rs:7`。
 
 ```rust
-pub fn parse(source: Source) -> Result<syntax::Module> {
-    Parser::new(source)?.module()
+pub fn parse(source:Source)->Result<syntax::Module>{
+    let mut host=ParseHost::new(source)?;
+    let module=host.invoke(|input,state,context|unsafe{b_module(input,state,literal,context)})?;
+    Ok(syntax::Module{source:host.source,root:host.storage.finish(module.offset)})
 }
 ```
 
-读这段代码时，先把 `lexer::lex(&source)?` 译成“对源码分词；失败时结束当前解析并传递错误”。随后创建 `Parser`，从 token 零开始解析模块。暂时不必逐个研究 Rust 的借用语法。
+ParseHost先分词并准备同一B存储，invoke把完整模块解析交给B。这里的两个 `?` 分别交回准备或解析的真实错误；成功时封存实际根和原Source。暂时不必逐个研究Rust借用语法。
 
 ### 3.3 引用、所有权和作用域
 
@@ -328,7 +339,7 @@ pub fn parse(source: Source) -> Result<syntax::Module> {
 
 公开入口由 `crates/blanguage/src/lib.rs` 导出，源码装入实现位于 `crates/blanguage/src/frontend.rs`。公开接口 `compile` 编译入口模块，`compile_entry` 选择具体入口，`check` 允许只检查函数库，不要求伪造一个算法入口。
 
-源码节选：`crates/blanguage/src/frontend.rs:157`。
+源码节选：`crates/blanguage/src/frontend.rs:180`。
 
 ```rust
 
@@ -365,7 +376,7 @@ pub fn compile_entry_with_modules(
 
 A 导入 B、B 又导入 A 可以形成合法的函数引用。装载器先确认模块身份，再检查声明、类型和实现；导入成环与无法形成有限布局的按值递归不是同一种问题。
 
-源码节选：`crates/blanguage/src/frontend.rs:598`。
+源码节选：`crates/blanguage/src/frontend.rs:621`。
 
 ```rust
 if let Some(name) = import
@@ -394,6 +405,57 @@ CPU 主流程可以直接使用 `parallel`，也可以普通调用其他 CPU 函
 
 内部的 `Program`、`Stage` 和 `ExecutionPlan` 分别保存编译产物、计算阶段及执行关系。它们是实现对象，与源码采用哪一种函数写法分开理解。
 
+### 4.5 静态库目录怎样保持原输入
+
+库文件的成员正文留在同一不可变输入中，B目录只保存原成员／符号范围和一次抽取状态。普通文件读取后直接进入该输入；嵌入运行支持的归档与实际链接消费者共享它。UTF-8名称解释和COFF对象仍由原Rust接收者负责，目录插入、查询、同名首项及最后释放由B完成。
+
+源码节选：`crates/blanguage/src/bootstrap/archive.b:355`。
+
+```b
+extern "C" ArchiveSelection library_take(address library,address name,u64 length) on cpu {
+    LibraryDirectory value=directory_at(library);ArchiveSymbol key=ArchiveSymbol(name,length,0u64);
+    u64 symbol=directory_symbol_position(value,key);
+    if(symbol==value.symbol_count||compare_names(directory_symbol(value,symbol),key)!=i32(0)){return ArchiveSelection(0,0u64);}
+    u64 offset=directory_symbol(value,symbol).member;
+    u64 first=0u64;u64 end=value.member_count;
+    while(first<end){
+        u64 middle=first+(end-first)/2u64;
+        if(u64(directory_member(value,middle).member.offset)<offset){first=middle+1u64;}else{end=middle;}
+    }
+    if(first==value.member_count||u64(directory_member(value,first).member.offset)!=offset){return ArchiveSelection(2,0u64);}
+    LibraryMember selected=directory_member(value,first);
+    if(selected.taken!=0){return ArchiveSelection(0,0u64);}
+    selected.taken=1;directory_member_put(value,first,selected);return ArchiveSelection(1,first);
+}
+```
+
+查找先定位符号，再定位实际成员。成员第一次交出时修改自己的taken，之后返回未选中；不存在的符号与目录指向不存在的成员继续表达不同结果。Library先结束B目录，原输入在最后引用结束后释放。归档写出队列引用原输入和成员范围，新生成成员保留自己的字节，不为每个已有成员复制正文。
+
+前端导入现行接口时仍读取库内全部模块，独立链接时才按未解析符号选成员。因此未使用的损坏成员可以不影响本次链接，却仍可使前端全成员导入失败；两种路径按实际消费者分别理解。
+
+### 4.6 链接怎样只保留真实消费者
+
+独立链接读取已有Object和Library，不重新读取B实现。bootstrap.native_select选择唯一应用或算法入口，沿真实符号、合同、重定位和关联节形成存活闭包；算法DLL保留本身全部入口节，原始CPU SDK则从明确的符号合同出发。定义和待处理节只有本次B选择拥有一份。
+
+源码节选：`crates/blanguage/src/bootstrap/native_select.b:114`。
+
+```b
+extern "C" SelectResult choose(SelectView input,SelectParams params,address context,
+    cfn<SelectReply,address,u64,BindingBytes> extract,cfn<SelectReply,address,u64> native_archive,
+    cfn<SelectReply,address,SelectResource> resources,cfn<BindingBytes,address,BindingBytes> slot) on cpu
+    requires nonzero(extract) requires nonzero(native_archive) requires nonzero(resources) requires nonzero(slot) {
+    SelectState state=SelectState(input,BindingForest(input.nodes,0u64,0u64,0u64),0u64,0u64,0u64,0u64,0u64);
+    if(params.native_mode==0u64){u64 count=0u64;u64 i=0u64;while(i<input.object_count){if(object_at(input,i).kind!=0u64){state.entry=i;count+=1u64;}i+=1u64;}
+        if(count!=1u64){return result(1u64,empty(),empty(),0u64);}}
+    u64 o=0u64;while(o<state.view.object_count){SelectResult defined=define(state,ordered(o,state.entry));if(defined.error!=0u64){return defined;}o+=1u64;}
+    if(params.native_mode==0u64){SelectObject entry=object_at(state.view,state.entry);
+        if(entry.kind==2u64){entry.selected=1u64;object_put(state.view,state.entry,entry);u64 i=entry.section_start;while(i<entry.section_start+entry.section_count){enqueue(state,i);i+=1u64;}}
+        else{include(state,state.entry,0u64);}
+    }else{u64 i=0u64;while(i<params.root_count){SelectRoot root=root_at(params,i);SelectTarget target=resolve(state,root.name,root.contract,context,extract);if(target.result.error!=0u64){return target.result;}include(state,target.object,target.section);i+=1u64;}}
+```
+
+定义核对与根选择之后，B继续消费同一队列，按原库顺序请求缺失成员并扩展资源需求。成员抽取、共享原生归档、槽名字存活和B资源绑定生产分别由原拥有者同步交接；这些接点不执行Rust选择算法。描述数组增长后交回当前视图，B跨交接保留索引。最后B交出节、符号、重定位、导出和栈的保留及映射，Rust移动自有对象或为真实借用对象生成最终映像，输入和代码保持到最后消费者。普通文件I/O、对象恢复和宿主链接进程仍有各自职责，局部选择接管不等于完整自举。
+
 ## 第五章 词法：把一行字符切成能辨认的单元
 
 ### 5.1 为什么不能直接按空格切开
@@ -417,7 +479,7 @@ impl Token {
 }
 ```
 
-这里没有把每个关键字编成独立枚举；解析器仍比较原文。Parser在实际构造处将需长期持有的名称和数字文字交入B模块的自有字节；源范围仍指向原不可变Source快照，不为每次读取复制文字。
+这里没有把每个关键字编成独立枚举；解析器仍比较原文。B解析器在实际构造处将需长期持有的名称和数字文字交入同一模块的自有字节；源范围仍指向原不可变Source快照，不为每次读取复制文字。
 
 ### 5.2 一个扫描位置贯穿整个B循环
 
@@ -469,7 +531,7 @@ Rust入口拥有Vec，按源码n字节最多n个非空token加EOF的数学上界
 
 编译器的一部分已经用 B 语言实现，构建它需要先有一份能够编译这些模块的 Blink 工具。这份独立、已安装的发行版就是稳定种子；不能把尚未构建成功的新工具当成自己的唯一前提。
 
-`build.rs` 用种子编译 B 模块，再把生成的原生对象与 Rust 部分链接。当前词法、部分语法辅助、源节点存储、名称解析以及部分布局和对象处理由 B 承担；其余解析、类型与访问检查、IR、后端和执行框架仍有 Rust 实现。局部接管不等于完整自举已经完成。
+`build.rs` 用选定的上一代SDK编译B模块，再把实际原生对象与Rust部分链接。当前词法、表达式／类型／泛型／契约、语句／控制／并行构造、源节点存储、名称解析及部分布局和对象处理由B承担，模块声明及完整entry／type_query也由B完成；普通文字解码仍有Rust生产者。类型与访问检查、IR、后端主体和执行框架继续各自职责，局部接管不等于完整自举。
 
 正常源码构建默认使用安装目录中的种子，显式代际构建可以通过 `BLINK_BOOTSTRAP_SDK` 选择另一份独立 SDK。供已有应用消费的源码 SDK 与编译器自身的源码生产使用各自明确的构建输入。
 
@@ -481,95 +543,62 @@ Rust入口拥有Vec，按源码n字节最多n个非空token加EOF的数学上界
 
 语法树把这种关系保存下来。树中节点回答“做什么”，子节点回答“对什么做”。它比原始字符串更适合检查、重写和代码生成。
 
-![算式、token 与语法树](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-ast.svg)
+![算式、token 与语法树](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-ast.svg)
 
 *图 6-1：词法得到顺序单元，语法建立嵌套关系。树上的位置表示运算优先级，不表示硬件线程。*
 
 ### 6.2 解析器怎样知道在哪里
 
-源码节选：`crates/blanguage/src/parser.rs:67`。
+源码节选：`crates/blanguage/src/parser.rs:26`。
 
 ```rust
-struct Parser {
-    source:Source,
-    tokens:Vec<Token>,
-    at:usize,
-    storage:syntax::Builder,
-}
-impl Parser {
-    fn new(source:Source)->Result<Self> {
-        let tokens=lexer::lex(&source)?;
-        let storage=syntax::Builder::new(Some(source.clone())).map_err(|error|Diagnostic {
-            source:source.clone(),span:Span::default(),code:"B386",message:error.to_string(),
-        })?;
-        Ok(Self{source,tokens,at:0,storage})
-    }
-    fn storage_result<T>(&self,result:std::result::Result<T,syntax::StorageFailure>)->Result<T> {
-        result.map_err(|error|Diagnostic {source:self.source.clone(),span:Span::default(),code:"B386",message:error.to_string()})
-    }
-    fn expr_ref(&mut self,min:u8,type_argument:bool)->Result<wire::ExprRef> {
-        Ok(store!(self,make_expr,self.expr(min,type_argument)?))
-    }
-    fn stmt_ref(&mut self)->Result<wire::StmtRef> {
-        Ok(store!(self,make_stmt,self.stmt()?))
-    }
-    fn source_condition(&mut self,expression:Expr,message:&str)->Result<wire::ConditionRef> {
-        let span=expression.span;
-        store!(self,source_condition,expression).ok_or_else(||Diagnostic {
-            source:self.source.clone(),span,code:"B225",message:message.into(),
-        })
-    }
-
-    fn peek(&self) -> &str {
-        self.tokens[self.at].text(&self.source)
-    }
-    fn span(&self) -> Span {
-        self.tokens[self.at].span
-    }
-    fn take(&mut self, text: &str) -> bool {
-        if self.peek() == text {
-            self.at += 1;
-            true
-        } else {
-            false
-        }
-    }
+struct ParseHost{source:Source,tokens:Vec<Token>,storage:syntax::Builder}
 ```
 
-`peek` 查看下一项，`take` 在匹配时向前移动，`expect` 则要求必须匹配，否则产生错误。读长解析函数时，始终记着“at 当前指向哪一个 token”，通常比盯着所有分支更容易理解。
+ParseHost持有Source、Token缓冲和未封存存储。B独立维护本次ParseState.at，完成模块、entry或type_query并消费原EOF，返回同一存储的类型化根；Rust封存后交给只读消费者，不再继续模块游标或重造节点。
+
+源码节选：`crates/blanguage/src/bootstrap/parser.h:7`。
+
+```b
+struct ParseInputs {address source;address tokens;u64 count;address storage;};
+struct ParseState {u64 at;ParseError error;};
+```
 
 ### 6.3 优先级不是靠先写哪一行代码猜出来的
 
-本版表达式使用带最低优先级参数的 `expr`。先解析一个基本表达式，再不断查看后续运算符。只有运算符优先级达到当前要求，才把它接入树中；右侧递归使用相应门槛，从而保持乘法先于加法等关系。
+B的read_expression消费最低优先级minimum：先解析基本表达式，再查看后续运算符。只有达到当前门槛的运算符才接入树中；右侧递归使用相应门槛，保持乘法先于加法等关系。read_expression_ref把完成节点写入同一源存储，返回ExprRef，不交回一份Rust草稿。
 
-源码节选：`crates/blanguage/src/parser.rs:1164`。
+源码节选：`crates/blanguage/src/bootstrap/parser.b:233`。
 
-```rust
-        let prec = match self.peek() {
-            "||" => 1,
-            "&&" => 2,
-            "|" => 3,
-            "^" => 4,
-            "&" => 5,
-            "==" | "!=" => 6,
-            "<" | ">" | "<=" | ">=" => 7,
-            "<<" | ">>" => 8,
-            "+" | "-" => 9,
-            "*" | "/" | "%" => 10,
-            _ => 0,
-        };
-        if prec == 0 || prec < min {
-            break;
-        }
-        let op = self.peek().to_owned();
-        self.at += 1;
-        let rhs = self.expr_ref(prec + 1,type_argument)?;
-        lhs = Expr {
-            kind: ExprKind::Binary(op, store!(self,make_expr,lhs), rhs),
-            span,
-        };
+```b
+u32 operator_precedence(read ParseInputs input,u64 cursor) on cpu {
+    u64 at=cursor;
+    if(token_is(input,at,124,124)){return 1;}
+    if(token_is(input,at,38,38)){return 2;}
+    if(token_is(input,at,124,0)){return 3;}
+    if(token_is(input,at,94,0)){return 4;}
+    if(token_is(input,at,38,0)){return 5;}
+    if(token_is(input,at,61,61)||token_is(input,at,33,61)){return 6;}
+    if(token_is(input,at,60,0)||token_is(input,at,62,0)||token_is(input,at,60,61)||token_is(input,at,62,61)){return 7;}
+    if(token_is(input,at,60,60)||token_is(input,at,62,62)){return 8;}
+    if(token_is(input,at,43,0)||token_is(input,at,45,0)){return 9;}
+    if(token_is(input,at,42,0)||token_is(input,at,47,0)||token_is(input,at,37,0)){return 10;}
+    return 0;
+}
+```
+
+优先级查询返回原运算符层级，正文解析只接入达到当前门槛的运算；右侧递归使用更高门槛，完成子树直接写入原存储。
+
+源码节选：`crates/blanguage/src/bootstrap/parser.b:835`。
+
+```b
+        u32 precedence=operator_precedence(input,state.at);if(precedence==0||precedence<minimum){break;}
+        Text operation=current_text(input,state.at);state.at+=1u64;
+        ExprRef right=read_expression_ref(input,state,precedence+1,type_argument,literal,context);
+        if(state.error.kind!=0){break;}
+        left=ExprNode(ExprKind::Binary(BinaryExpr(operation,publish_expression(input,state,left),right)),span);
     }
-    Ok(lhs)
+    return left;
 }
 ```
 
@@ -577,19 +606,19 @@ impl Parser {
 
 ### 6.4 语句树保留了并行结构
 
-普通算式之外，AST 还保存条件、循环、函数调用、parallel、阶段边界和集合操作的源形式。语法层知道这是并行语句，却还没有证明独占写入、有效下标或函数权限。结构合法和语义合法是两件事。
+普通算式之外，AST 还保存条件、循环、函数调用、parallel、阶段边界和集合操作的源形式。这些语句及其正文由B解析，直接形成原存储中的StmtRef、有序Slice和分支／并行节点；语法层保留结构及Span，尚不证明独占写入、有效下标或函数权限，也不启动执行资源。结构合法和语义合法是两件事。
 
-`array<array<u32,4>,3>` 中连续的 `>>` 在类型上下文是两个闭合尖括号；表达式中的 `>>` 则是右移。解析器的 `type_close` 专门区分这两个位置。同样的字符在不同语法位置可以承担不同意义。
+`array<array<u32,4>,3>` 中连续的 `>>` 在类型上下文是两个闭合尖括号；表达式中的 `>>` 则是右移。B解析器的close_type专门区分这两个位置。同样的字符在不同语法位置可以承担不同意义。
 
 **自己走一遍。** `2 + 3 * 4` 的根是加法，右子树是乘法，结果十四。若代码生成器收到错误的树，后端再正确也只会忠实计算错误的结构。
 
 ### 6.5 泛型尖括号怎样与移位区别
 
-`array<array<u32,2>,3>`包含嵌套类型，连续的`>>`可结束两层泛型；`value<N+(x>>2)>`中的右移处在值表达式括号内，不能关闭外层泛型。前瞻只寻找结束之后的token游标，完整语法仍由Parser构造原AST。
+`array<array<u32,2>,3>`包含嵌套类型，连续的`>>`可结束两层泛型；`value<N+(x>>2)>`中的右移处在值表达式括号内，不能关闭外层泛型。前瞻只寻找结束之后的token游标；表达式、类型和子项由B解析器完整构造，模块外层与完整入口也由B按原语法边界完成。
 
 `bootstrap/parser.b`直接借用原Source字节和词法已写入的同一TokenSpan数组。B维护尖括号、圆括号与方括号深度，沿原接受规则返回结束游标或无结果。函数不改变Parser当前at，也不分配或保留Token；输入及其释放仍属于原调用者。
 
-源码节选：`crates/blanguage/src/bootstrap/parser.b:17`。
+源码节选：`crates/blanguage/src/bootstrap/parser.b:22`。
 
 ```b
 extern "C" AngleEnd angle_end(address source,address tokens,u64 count,u64 at) on cpu {
@@ -625,19 +654,19 @@ extern "C" AngleEnd angle_end(address source,address tokens,u64 count,u64 at) on
 }
 ```
 
-C ABI 结果 `AngleEnd` 用 `end` 和 `present` 表达可选位置，Rust 入口将它交回类型与表达式解析。消费 `>>` 的一个字符后，解析器会推进原 `Span` 起点，后续前瞻读取剩余范围。
+C ABI结果AngleEnd用end和present表达可选位置，B的类型与表达式解析读取该前瞻结果。消费 `>>` 的一个字符后，解析器会推进原 `Span` 起点，后续前瞻读取剩余范围。
 
-词法扫描、这段前瞻和下面的链接字符串解码已由 B 语言实现。其余解析与编译职责仍需分别阅读，不能把这些模块迁移等同于编译器已完整自举。
+词法扫描、前瞻、链接字符串解码、表达式／类型／泛型／契约、语句与模块声明，以及三个完整解析入口由B实现。普通文字解码、检查／IR／后端仍按真实职责区分，局部解析接管不等于完整编译器自举。
 
 ### 6.6 链接字符串怎样直接进入唯一输出
 
 `extern "C"`、DLL库名和`as`后的符号名使用链接字符串。它们接受非空、非NUL的ASCII，反斜线和双引号需要转义；普通Unicode文本值沿另一条字面量规则处理。
 
-`Parser::link_string`保留双引号语法入口，借用原Source中去掉双引号的Token内文。Rust按内文长度分配一个Vec输出：每个解码后的字节至少消费一个输入字节，所以这块存储就是输出上界。`bootstrap/parser.b::decode_link_string`一次扫描、解释转义并写入该缓冲，不复制整个Token，也不先计算长度再重扫。
+B的read_link_string消费原双引号Token，借用Source中的内文，以内文长度分配本次临时输出上界。decode_link_string一次解释转义，实际成功字节直接交入同一B源存储，再释放临时缓冲；不复制整个Token或另存一份长期String。
 
-B返回成功长度，或不支持的转义、非ASCII／NUL、空结果这三类错误。Rust用原Span报告B263；成功时把已初始化部分交成String，沿用同一分配。错误时原Vec直接释放，输入始终属于Source，B不保存任何借用地址。这个私有C ABI由实际输入范围、同步调用和唯一输出所有者承担内存职责，没有逐字符回调、第二份字符串或新的释放链。
+成功长度、不支持的转义、非ASCII／NUL及空结果继续沿原ParseError／Span交给Rust诊断B263，源存储和临时清理的真实错误也各自交回。缓冲只活到这次同步交接结束，最终名字和模块节点仍归原B存储；没有逐字符回调或第二释放链。
 
-AST构造、普通Unicode文本解码和其余语法仍由各自现有实现处理，局部B接管不代表完整解析器或编译器自举已经完成。
+B直接完成模块const／枚举生成节点、函数／struct／typeset及有序子项，独立entry／type_query消费实际EOF；普通Unicode文字仍沿原Rust同步回调写同一存储。完整编译器自举仍未完成。
 
 ### 6.7 源节点、文字与最后消费者
 
@@ -656,7 +685,7 @@ struct ShapeRef {u64 offset;};
 struct ArgumentRef {u64 offset;};
 ```
 
-源码节选：`crates/blanguage/src/bootstrap/ast_storage.b:33`。
+源码节选：`crates/blanguage/src/bootstrap/ast_storage.b:72`。
 
 ```b
 StorageIndex append<T>(address storage,read T value) on cpu {
@@ -670,7 +699,7 @@ StorageIndex append<T>(address storage,read T value) on cpu {
 
 B 存储模块负责分配、增长和释放。Rust 句柄共享同一份只读源存储，最后一个实际节点、列表或声明消费者结束后，才调用释放入口。`Arc` 在这里管理共享句柄的寿命，不复制另一棵语法树。
 
-源码节选：`crates/blanguage/src/bootstrap/ast_storage.b:64`。
+源码节选：`crates/blanguage/src/bootstrap/ast_storage.b:103`。
 
 ```b
 extern "C" StorageError destroy(address storage) on cpu {
@@ -716,7 +745,7 @@ impl Owner {
 
 ### 7.2 标量与记录怎样统一
 
-源码节选：`crates/blanguage/src/ir.rs:349`。
+源码节选：`crates/blanguage/src/ir.rs:367`。
 
 ```rust
 pub fn scalar(s: Scalar) -> Self {
@@ -746,7 +775,7 @@ Scalar明确描述各数值类型的实际大小与对齐：窄整数为一／�
 
 “同一个函数能处理不同类型”有两种很不同的实现：运行时判断类型，或者编译前形成具体实例。Blink 当前主要采用后者。
 
-源码节选：`crates/blanguage/src/generics.rs:11`。
+源码节选：`crates/blanguage/src/generics.rs:67`。
 
 ```rust
 #[derive(Default)]
@@ -760,13 +789,58 @@ pub(crate) enum TypeCall<'a> { Builtin(&'a str), Construct(&'a TypeName) }
 impl Bindings {
     pub(crate) fn type_call(&self,name:&str)->Option<TypeCall<'_>> {
         let actual=self.types.get(name)?;
-        Some(if actual.arguments.is_empty()&&Ty::builtin(&actual.name).is_some_and(|ty|ty.fields.is_empty()) {
+        Some(if actual.arguments.is_empty()&&crate::builtin_types::Builtin::recognize(&actual.name).is_scalar() {
             TypeCall::Builtin(&actual.name)
         }else{TypeCall::Construct(actual)})
     }
 ```
 
-`Bindings.types` 把类型形参映射到实际类型，`Bindings.values` 保存 const 整数实参。实例按这些绑定读取同一份源定义，形成自己的类型、合同和 IR，而不是为每一组实参重写一棵语法树。
+Bindings.types把类型形参映射到实际类型，Bindings.values保存const整数实参。type_call沿原内置类型身份识别标量，不为这次分类构造完整Ty。实例按这些绑定读取同一份源定义，形成自己的类型、合同和 IR，而不是为每一组实参重写一棵语法树。
+
+实际推导先判断形参是否出现在封存语法中。B签名模块沿同一类型节点递归读取名称和类型实参，并读取直接命名const及dataset／texture数组的静态形状；这些查询只返回bool。
+
+源码节选：`crates/blanguage/src/bootstrap/signatures.b:294`。
+
+```b
+bool type_contains_name(StorageView store, u64 offset, NameBytes name) on cpu {
+    TypeNode type = read_node<TypeNode>(store, offset);
+    if (compare_name(text_bytes(store, type.name), name) == i32(0)) { return true; }
+    u64 index = 0u64;
+    while (index < type.arguments.count) {
+        ArgumentNode argument = read_node<ArgumentNode>(store, child_at(store, type.arguments, index));
+        match (argument) {
+            ArgumentNode::Type(child) {
+                if (type_contains_name(store, child.offset, name)) { return true; }
+            }
+            ArgumentNode::Value(shape) {}
+        }
+        index += 1u64;
+    }
+    return false;
+}
+```
+
+Type和Argument的原拥有者同步借出源存储、节点偏移和名称字节，并保持到查询返回。实际Ty、const值和冲突诊断仍由原推导器形成；只读语法查询与实际实例求解各有明确职责。
+
+实际绑定确定后，B还沿同一封存语法检查类型、函数签名、正文及表达式的静态用法。借用的描述只含名称、类型／const类别及实际类型是否已有资源包装；原Bindings继续持有完整类型和值。
+
+源码节选：`crates/blanguage/src/bootstrap/static_uses.b:55`。
+
+```b
+result<void,UseError> type_uses(UseContext context, TypeRef reference, Span span) on cpu {
+    TypeNode ty = node<TypeNode>(context, reference.offset);
+    try(argument_uses(context, ty.arguments, span));
+    u32 bound = binding(context, ty.name, 1);
+    if (bound != 0 && ty.arguments.count != 0u64) { return Err(UseError(1, span)); }
+    if (bound == 2 && (ty.dataset != 0 || ty.view != 0 || ty.tile != 0)) {
+        return Err(UseError(2, span));
+    }
+    if (ty.count.present != 0) { try(shape_uses(context, ty.count.value)); }
+    return Ok();
+}
+```
+
+B按原次序返回首个错误和源范围，Rust交接原诊断，并继续实际类型绑定、值求解和IR。类型根已完成静态扫描时，内部下探直接消费这些子项；独立实参仍按原逐项检查和求解次序处理。
 
 有限类型集合和 const 取值可以形成多个具体组合。当前 B 模块遍历这些组合，检查器按每一组实际绑定解释源定义；开放形参则等到实际调用给出实参。源码共享与实例独立分析是两层关系。
 
@@ -814,7 +888,7 @@ impl Access {
 
 原子操作能让某次访问不可分割，但不会自动消除算法顺序依赖；独占访问则从一开始避免多个实例争用同一输出位置。选择哪一种，取决于真实数据关系。
 
-![独占位置与共享访问](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-ownership.svg)
+![独占位置与共享访问](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-ownership.svg)
 
 *图 8-1：普通并行写沿当前元素的身份分开。读取其他元素需要合法只读来源；共享修改必须具有相应原子语义。*
 
@@ -892,6 +966,14 @@ pub(super) enum Position {
 
 普通函数接收 write/inout 参数时，检查器传递实际位置及字段投影，而不是只记录“它是个 float3”。整个记录与其中一个字段同时独占借用，可能重叠；不同字段则可能互不重叠。`Position` 与 Place 的比较帮助保持这个事实。
 
+### 8.5 地址字段保存的值与它所在的位置
+
+一条记录里的parent字段有自己的存储位置，其中保存的地址又指向另一条记录。读取parent后继续沿链访问，需要交接后一个地址的布局、权限、初始化和寿命；只保留承载parent的那条记录，会漏掉真实消费者，也会使优化器误删后续结点的初始化。
+
+原实现由`check/view_contracts.rs`和`check/view_contracts/relation.rs`共同持有这份编译期关系。把循环入口记为X，它的来源是入口head与“从X读取parent”共同形成的有限方程。节点引用回边，每轮只求绑定值。读点同时保留此前实际写入的顺序与条件，字段的字位置和载荷分量由原类型一次配对。私有快照留在本函数查询范围内，已完成读取取得的公共来源进入剩余关系。
+
+普通调用用本次实参与原调用前快照求解同一关系；自调用的后续访问带着实际进入条件，直接转交的递归结果复用入口关系。源码调用、没有提供者源码的obj／lib，以及填入原生IR的MemoryEffect使用同一来源。公开编码只包含从结果与访问根可达的方程，不把被调函数的私有循环槽或局部地址交给调用者。真正逃出的局部地址、错误布局、未初始化和只读写入仍由原检查拒绝；编译期来源关系不持有运行期存储，也不增加另一条释放链。
+
 **自己走一遍。** 两个变量类型相同，是否证明它们互不重叠？不能。类型说明如何解释数据，身份与偏移才说明是否指向同一处内容。
 
 ## 第九章 范围事实：编译器怎样理解 if 的保护作用
@@ -945,7 +1027,7 @@ self.ranges = (0..width)
 
 这里对非零取共同条件，对范围取能容纳两条路径的区间。源码中的集合交集同样只保留两侧共同成立的域关系。合流不是把每条路径的最好结论全部相加。
 
-![条件与事实的合流](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-facts.svg)
+![条件与事实的合流](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-facts.svg)
 
 *图 9-1：条件内的知识属于该路径和实际值；合流时留下共同事实。重新赋值会产生新的内容身份。*
 
@@ -978,7 +1060,7 @@ r4 = r2 + r3
 
 这是解释用的简化 IR，不是导出文件的逐字内容。r0 等编号让每个结果有明确来源，却还没有决定占用 RAX、XMM0 或栈上的哪一处。把虚拟编号当成物理寄存器，后面就会觉得“怎么会有几百个寄存器”。
 
-源码节选：`crates/blanguage/src/ir.rs:1066`。
+源码节选：`crates/blanguage/src/ir.rs:1118`。
 
 ```rust
 Constant(Reg, Scalar, Bits),
@@ -992,7 +1074,7 @@ LoadLocal(Reg, usize),
 StoreLocal(usize, Reg),
 ```
 
-源码节选：`crates/blanguage/src/ir.rs:1089`。
+源码节选：`crates/blanguage/src/ir.rs:1141`。
 
 ```rust
 Load {
@@ -1024,7 +1106,7 @@ Binary {
 
 ### 10.3 Stage 保存执行关系
 
-源码节选：`crates/blanguage/src/ir.rs:1296`。
+源码节选：`crates/blanguage/src/ir.rs:1348`。
 
 ```rust
 #[derive(Clone, Debug)]
@@ -1190,7 +1272,7 @@ if let Some((previous, changed)) = stages.last_mut() {
 
 源码明确检查 Map、相同域、相同前缀与筛选条件、没有要求保留的边界、没有跨元素依赖，也排除当前不能这样融合的 subgroup/tile 情况。不能只看到两个 parallel 就无条件合并。
 
-![阶段融合与跨元素依赖](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-fusion.svg)
+![阶段融合与跨元素依赖](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-fusion.svg)
 
 *图 11-1：同一元素的前后计算可组成一条流水；若第二阶段需要其他元素的完整结果，就必须保留相应阶段关系。*
 
@@ -1232,7 +1314,7 @@ fn cross_dependency(a: &Stage, b: &Stage) -> bool {
 
 IR 用结构化的 If 和 Loop 保存这些关系：
 
-源码节选：`crates/blanguage/src/ir.rs:1132`。
+源码节选：`crates/blanguage/src/ir.rs:1184`。
 
 ```rust
 If {
@@ -1309,7 +1391,7 @@ Microsoft 的 [x64 调用约定](https://learn.microsoft.com/en-us/cpp/build/x64
 
 栈是一段按调用组织的内存。生成函数进入时保存需要保持的寄存器，为局部槽与溢出值留出空间；退出时恢复它们，并返回调用者。代码还必须遵守栈对齐和调用其他函数时的约定。
 
-源码节选：`crates/blanguage/src/native/codegen.rs:166`。
+源码节选：`crates/blanguage/src/native/codegen.rs:187`。
 
 ```rust
 fn leave(&mut self, frame: u32) {
@@ -1355,7 +1437,7 @@ pub(super) enum Location {
 
 位置分为通用寄存器、XMM 和栈。放不下的值进入栈槽，这叫溢出；同样不同时使用的溢出值仍可复用栈空间。
 
-源码节选：`crates/blanguage/src/native/allocation.rs:52`。
+源码节选：`crates/blanguage/src/native/allocation.rs:64`。
 
 ```rust
 fn edge(&mut self, a: usize, b: usize) {
@@ -1380,13 +1462,13 @@ fn together(&mut self, live: &BTreeSet<PrivateSlot>) {
 
 `edge` 记录冲突，`together` 将同一时刻活跃的值关联起来。实际实现还处理条件、循环、调用和可寻址局部，不能把这两段短代码当作完整分配器。
 
-![值寿命与寄存器复用](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-registers.svg)
+![值寿命与寄存器复用](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-registers.svg)
 
 *图 14-1：虚拟编号很多，物理寄存器有限。只有寿命不冲突、类别和调用规则也允许的值，才可以复用位置。*
 
 ### 14.3 Emitter 把结果写成真实字节
 
-源码节选：`crates/blanguage/src/native/codegen.rs:183`。
+源码节选：`crates/blanguage/src/native/codegen.rs:204`。
 
 ```rust
 fn jump(&mut self, condition: Option<u8>) -> usize {
@@ -1400,12 +1482,12 @@ fn jump(&mut self, condition: Option<u8>) -> usize {
     at
 }
 fn patch(&mut self, at: usize, target: usize) {
-    let relative = (target as i64 - (at + 4) as i64) as i32;
-    self.code[at..at + 4].copy_from_slice(&relative.to_le_bytes());
+    let field = &mut self.code[at..at + 4];
+    unsafe { patch_relative(field.as_mut_ptr(), at as u64, target as u64); }
 }
 ```
 
-一个前向跳转生成时，目标代码可能尚未出现。生成器先写占位位移，记住位置；目标出现后，`patch` 按“目标地址减去该跳转后续位置”补入相对位移。它不是运行时搜索标签。
+一个前向跳转生成时，目标代码可能尚未出现。Rust生成器先写占位位移并记住位置；目标出现后，patch把实际字段、字段位置和目标交给B的patch_relative，按“目标地址减去该跳转后续位置”写入四字节位移。它不是运行时搜索标签。
 
 算术、加载、存储和转换也都进入 Emitter。`operands.rs` 选择可直接使用的操作数，`integer.rs` 处理整数专门降低，`texture.rs` 将 CPU 纹理访问连接到对应实现。不能只读 `emit` 入口就认为已读完全部指令生成。
 
@@ -1472,7 +1554,7 @@ loop {
 
 本版 `native/packet.rs` 为能够表达的直线计算建立四元素计划。主循环先处理完整批次，余下元素由同一程序语义的标量部分完成。一个长度为十的范围，可以先做两批四，再处理剩下二。
 
-源码节选：`crates/blanguage/src/native/codegen.rs:739`。
+源码节选：`crates/blanguage/src/native/codegen.rs:695`。
 
 ```rust
 let stage = &lowered;
@@ -1491,7 +1573,7 @@ let mut frame_layout = Frame::new(
 
 这里同时建立普通分配与可用的 packet 计划。复杂控制流、部分协作或无法这样降低的操作有其实际实现范围，书中不能把所有 B 指令都描述为已经四路 SIMD。
 
-![CPU 范围、SIMD 批次与尾部](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-cpu.svg)
+![CPU 范围、SIMD 批次与尾部](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-cpu.svg)
 
 *图 15-1：范围负责把工作交给多个工作者，SIMD 负责范围内的批量运算，尾部仍保持相同计算含义。图中的两个范围和四元素批次用于说明，不是固定线程数。*
 
@@ -1541,13 +1623,13 @@ GPU 把大量实例组织成工作组。每个实例有本组编号和组内编�
 
 要处理十项而组宽四，需要三个组，共十二个实例。最后两个位置没有真实元素，不能直接读取。普通 map 的无效实例可以不做正文；有协作屏障时，则还要考虑全组参与条件，不能让一部分实例提前退出，使其他实例永远等不到它们。
 
-![GPU 的逻辑工作安排](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-gpu.svg)
+![GPU 的逻辑工作安排](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-gpu.svg)
 
 *图 16-1：工作组组织逻辑实例，不承诺所有组同时驻留。尾部、共享内存与协作条件都必须在生成代码中落实。*
 
 ### 16.3 工作组与 subgroup 不是一个东西
 
-工作组是程序声明的协作范围。subgroup 是设备在组内安排的一批执行通道，可支持 ballot、广播和归约等操作。不能把工作组宽度、subgroup 宽度或某张显卡的常见 wave 宽度当作同一个常数。
+工作组是程序声明的协作范围。subgroup 是设备在组内安排的一批执行通道。B 后端为这一层发射 ballot、交换、广播和归约，运行时按当次调用的实际参与集合执行。不能把工作组宽度、subgroup 宽度或某张显卡的常见 wave 宽度当作同一个常数。
 
 多个通道根据不同条件走不同路径，称为分歧。它不表示程序自动错误，却可能使硬件分批执行不同路径；需要 subgroup 协作时，还必须满足相应的参与和能力约定。
 
@@ -1569,7 +1651,7 @@ SPIR-V 是标准二进制中间语言。它仍由驱动处理成设备执行形�
 
 ### 17.2 一条指令怎样装进 word
 
-源码节选：`crates/blanguage/src/spirv/codegen.rs:57`。
+源码节选：`crates/blanguage/src/spirv/codegen.rs:58`。
 
 ```rust
 fn op(out: &mut Vec<u32>, code: u16, args: &[u32]) {
@@ -1596,13 +1678,15 @@ word 4：输入 B 的编号
 
 ### 17.3 为什么生成器维护多个输出区
 
-模块中的类型、常量、装饰和函数体有各自的位置。Emitter 使用 `types`、`constants`、`defs`、`decorations` 和 `body` 等集合，逐步建立结果，再按格式组成模块。
+模块中的类型、常量、装饰和函数体各有位置。Emitter 持有 `types`、`constants`、`defs`、`decorations` 和 `body`，将实际编号和输出区交给 B 的 `bootstrap.spirv_envelope`。B 直接写出模块声明、普通标量指令及数据集和视图的分页地址。GPU 按实际记录步幅选页，再加上记录内的字段和数组字节偏移。B 按物理单元的宽度和对齐读写载荷，低位字排在前面。局部数组、归约和扫描共用相同的拆字和合字规则。以浮点取负和绝对值为例，B 把原值解释为同宽无符号位模式，翻转或清除最高符号位，再把结果解释回原浮点类型。由此保留 NaN 载荷和非正规数的其余位。
 
-相同类型和常量可以复用对应编号；不同结果需要各自编号。分支要有正确的块、标签与合流关系，不只是把一串算术操作按顺序拼起来。
+相同类型和常量可以复用对应编号，不同结果需要各自编号。Emitter 遍历原 IR 并交接真实标签和前驱。B 按子块的实际终止状态写出分支、循环和跳转指令。循环内提前返回时，合流指令消费对应前驱的退出值。
+
+纹理采样也写入原函数体。Emitter 提供图像维度对应的类型、坐标、LOD 和绑定编号。B 写出描述符读取、采样指令和四个结果分量。数组下标按实际值选择描述符，并在索引、指针和采样图像上保留 NonUniform 装饰。GPU 的过滤由原采样器执行。CPU 自己降低采样，层数、尺寸和 texel 读取是这一 CPU 降低的中间步骤。原子指令也由 B 写入函数体。Emitter 先解出实际地址、作用域和内存语义，再交给 B 发射读取、存储或读改写。比较交换同时交接成功和失败的内存序。显式原子与 append 的计数器共用这一发射入口。动态访问的局部数组在 Function 存储中有一份实际布局。同一数组的固定和动态访问都使用这份布局。B 用已经确定的固定单元编号发射固定访问，动态访问按单元宽度换算，8 位单元直接使用字节下标。光线查询由 B 写出初始化、遍历和结果合流。Emitter 按实际用到的字段提供顶点数组或矩阵类型，同形类型在同一着色器共享声明。原 GPU 加速结构由运行库管理，命中结果由本次查询给出。
 
 ### 17.4 一个语言阶段可能需要多个 GPU pass
 
-源码节选：`crates/blanguage/src/spirv/codegen.rs:38`。
+源码节选：`crates/blanguage/src/spirv/codegen.rs:39`。
 
 ```rust
 pub enum Pass {
@@ -1690,7 +1774,7 @@ pub const PAGE_BYTES: u32 = 256 * 1024 * 1024;
 字段地址 = 页表[页号] + 页内下标 × stride + 字段偏移
 ```
 
-![GPU 逻辑记录与物理页](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-pages.svg)
+![GPU 逻辑记录与物理页](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-pages.svg)
 
 *图 19-1：逻辑下标连续，物理页不必连续。页表与数据页由同一实际存储所有者持有，地址计算来自统一类型布局。*
 
@@ -1744,7 +1828,7 @@ IR 的 reads/writes 是这类关系的重要来源，执行框架再结合传输
 
 命令中的 barrier 处理相应设备访问之间的依赖；fence 让 CPU 查询或等待一次提交是否结束。fence 不是每个元素使用的锁，也不替代程序内部的所有数据依赖。
 
-![设备依赖与 CPU 完成等待](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-sync.svg)
+![设备依赖与 CPU 完成等待](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-sync.svg)
 
 *图 20-1：A 写、B 读之间需要正确的设备依赖；CPU 取回结果需要真实完成。GPU 组内 barrier 只负责自己的协作范围，与这两者也不同。*
 
@@ -1869,7 +1953,7 @@ Completion 持有 fence 与提交状态。`wait` 调用 Vulkan 等待并保留�
 
 Submission 的 wait 先等待真实执行，取得时间查询结果，再交还 Completed。数据的未决使用标记在这里清除。后续可以继续交接设备数据，也可以读回 CPU，不强迫每次等待都下载全部结果。
 
-![提交、消费与释放的寿命线](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-lifetime.svg)
+![提交、消费与释放的寿命线](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-lifetime.svg)
 
 *图 21-1：资源沿真实消费者保留。共享和分支共享执行事实，物理存储在最后相关使用结束以后释放。*
 
@@ -1885,11 +1969,11 @@ Submission 的 wait 先等待真实执行，取得时间查询结果，再交还
 
 用四项 `[2,3,1,4]` 手算：第一层可以同时得到 `2+3=5` 和 `1+4=5`，第二层再得 `5+5=10`。三次加法分成两层，而非沿一个累计值连续等待三次。真实 GPU 实现用六十四路树；示意树说明并行原理，不保证浮点组合顺序与任何串行循环一致。
 
-![四项归约的合并树](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-reduce-tree.svg)
+![四项归约的合并树](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-reduce-tree.svg)
 
 *图 22-2：工作量和依赖深度是两个不同指标。增加并行硬件能缩短可并行部分，无法消除最后一层对前一层结果的依赖。*
 
-![归约、扫描与筛选的位置关系](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-collectives.svg)
+![归约、扫描与筛选的位置关系](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-collectives.svg)
 
 *图 22-1：归约产生摘要；扫描产生每项之前的摘要；筛选借助扫描给保留项分配互不冲突的位置。*
 
@@ -1956,7 +2040,7 @@ CPU 对各领取范围生成原生计算，得到部分结果，再按该操作�
 
 下行时，左子树收到父节点原有前缀，右子树收到“父节点前缀＋左子树总和”。根层处理后是 `[2,0,1,5]`；两个底层对子再同时处理，得到 `[0,2,5,6]`。这就把一个总摘要展开为每个位置自己的前缀。
 
-![四项 Blelloch 独占扫描](https://raw.githubusercontent.com/sgua83/Blink/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/sample/figures/compiler-scan-tree.svg)
+![四项 Blelloch 独占扫描](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/compiler-scan-tree.svg)
 
 *图 23-1：上行计算摘要，下行传播前缀。图中数组状态只是说明四项算法，实际代码还要处理多分量、尾部、组间摘要与设备存储。*
 
@@ -2151,7 +2235,7 @@ DLL 的 create 装载已生成的 CPU 代码或建立 GPU 管线，仍可能有�
 
 从 Rust 调用 B 语言程序、从 B 语言调用外部 C ABI，以及把 B 语言应用链接成 EXE，是相关但不同的路径。当前独立 `blink` 链接器消费已编译目标与原生库，生成 EXE 或 DLL；链接阶段不重新编译 B 源码。
 
-B 语言可通过 `extern "C"` 声明外部接口，并用有明确签名的 `cfn` 值和 `c_function` 交接函数地址。签名帮助核对参数与结果，外部代码、回调及数据的真实寿命仍要由相应所有者保持。资源函数、普通调用和 C ABI 的具体范围见[原生集成文档](https://github.com/sgua83/Blink/blob/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/Open/Docs/NativeInterop.md)。
+B 语言可通过 `extern "C"` 声明外部接口，并用有明确签名的 `cfn` 值和 `c_function` 交接函数地址。签名帮助核对参数与结果，外部代码、回调及数据的真实寿命仍要由相应所有者保持。资源函数、普通调用和 C ABI 的具体范围见[原生集成文档](https://github.com/sgua83/Blink/blob/90046995d0668484689cb2d0e08a3ae422444c38/Open/Docs/NativeInterop.md)。
 
 ## 第二十七章 纹理、求交与显示：通用执行框架的边缘在哪里
 
@@ -2299,8 +2383,8 @@ python -c "import struct; from pathlib import Path; p=Path('Saved/MapCpu/values.
 本版代码说明与索引按 Blink P4 CL19111 固定；历史运行图来自 2026-10-27 的 CL13553。页大小、工作组宽度、向量化范围和平台支持均按本版具体实现解释，不作为永久语言限制。
 
 - [Blink 开源工程](https://github.com/sgua83/Blink)：源码、学习资料与正式 PDF。
-- [语言规则](https://github.com/sgua83/Blink/blob/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/Open/Docs/BLanguage.md)：语法、类型、访问和集合操作的正式说明。
-- [工具与能力说明](https://github.com/sgua83/Blink/blob/c4f1b4fb5e5c9bbd97b99844a4aa9509c75b90a2/Open/Docs/GettingStarted.md)：应用、构建和当前能力范围。
+- [语言规则](https://github.com/sgua83/Blink/blob/90046995d0668484689cb2d0e08a3ae422444c38/Open/Docs/BLanguage.md)：语法、类型、访问和集合操作的正式说明。
+- [工具与能力说明](https://github.com/sgua83/Blink/blob/90046995d0668484689cb2d0e08a3ae422444c38/Open/Docs/GettingStarted.md)：应用、构建和当前能力范围。
 - [Microsoft x64 调用约定](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170)：参数、寄存器与栈规则。
 - [Khronos SPIR-V 规范](https://registry.khronos.org/SPIR-V/specs/unified1/SPIRV.html)：二进制格式、类型、控制流和执行环境。
 - [Khronos Vulkan 同步示例](https://docs.vulkan.org/guide/latest/synchronization_examples.html)：执行依赖与内存可见性的典型关系。
