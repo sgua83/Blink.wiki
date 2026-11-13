@@ -1,7 +1,7 @@
 <!-- Generated Blink book page; edit the authoritative manuscript. -->
-[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/90046995d0668484689cb2d0e08a3ae422444c38/sample/Blink%E5%92%8CRust%E6%B7%B7%E5%90%88%E7%BC%96%E7%A8%8B.md)
+[中文目录](https://github.com/sgua83/Blink/wiki/Blink-Books) · [English index](https://github.com/sgua83/Blink/wiki/Blink-Books-English) · [原始书稿](https://github.com/sgua83/Blink/blob/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/Blink%E5%92%8CRust%E6%B7%B7%E5%90%88%E7%BC%96%E7%A8%8B.md)
 
-> 书籍快照 / Book snapshot · VERSION 0.14.178.24 · P4 CL 19425 · Git [`90046995d066`](https://github.com/sgua83/Blink/tree/90046995d0668484689cb2d0e08a3ae422444c38)。
+> 书籍快照 / Book snapshot · VERSION 0.14.178.341 · P4 CL 19924 · Git [`7f60823fe859`](https://github.com/sgua83/Blink/tree/7f60823fe859ea9c21dee736f22e5cb214e68c15)。
 > 适用能力与历史实测版本以书中说明为准；安装工具见 [Releases](https://github.com/sgua83/Blink/releases/latest)。BLEngine 书稿中的案例不表示引擎已开源。
 
 # Blink 和 Rust 混合编程
@@ -46,7 +46,7 @@ for value in &mut values {
 
 我们把这一小段计算移到 B 中。Rust 仍然创建 values 数组，仍然打印它；中间改成调用 B 写的算法。
 
-![图 1-1　输入和输出都在 Rust 中，中间的计算由 B 完成。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-boundary.svg)
+![图 1-1　输入和输出都在 Rust 中，中间的计算由 B 完成。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-boundary.svg)
 
 *图 1-1　两种语言共同完成一次数组处理。图中的数值可以直接手算。*
 
@@ -178,7 +178,7 @@ rustc --edition=2024 `
 
 rustc 编译 Rust 文件。-L native 指明查找导入库的目录，-o 指定生成的 exe。main.rs 引入的生成接口已经声明要链接 numbers 库，所以这里无需自己写底层函数指针。
 
-![图 1-2　B 和 Rust 分别编译，在最终应用中配合。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-first-files.svg)
+![图 1-2　B 和 Rust 分别编译，在最终应用中配合。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-first-files.svg)
 
 *图 1-2　上半部分生成算法库和接口，下半部分生成调用这个库的 Rust 程序。*
 
@@ -193,7 +193,7 @@ before: [1.0, 2.0, 3.0, 4.0]
 after:  [3.0, 5.0, 7.0, 9.0]
 ```
 
-![图 1-3　第一个完整混合程序的实际输出。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-first-run.svg)
+![图 1-3　第一个完整混合程序的实际输出。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-first-run.svg)
 
 *图 1-3　由本章的 B 文件和 Rust 文件编译后原生运行。*
 
@@ -215,7 +215,7 @@ main.rs 调用的是 numbers::Program::run，B 中的入口却叫 transform。�
 
 执行 run 以前，values 是 Rust 的四元素数组。生成接口把这段数组及元素数交给 DLL。Blink 准备计算所用的数据，执行 B 程序，再把结果写回 values。
 
-![图 2-1　Rust 数组经过 B 计算后回到原来的调用处。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-first-call.svg)
+![图 2-1　Rust 数组经过 B 计算后回到原来的调用处。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-first-call.svg)
 
 *图 2-1　当前 DLL 调用会进行必要的数据复制。箭头表示处理顺序，不表示四个数共用同一块底层存储。*
 
@@ -258,7 +258,7 @@ rustc --edition=2024 `
 
 GPU 版本仍然输出 [3.0, 5.0, 7.0, 9.0]。B 的公式保持不变，Rust 选择了另一种执行后端。显卡驱动需要支持程序所需的 Vulkan 能力，无需额外安装 Vulkan SDK。
 
-![图 2-2　同一个 B 语言程序由 GPU 执行。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-first-gpu.svg)
+![图 2-2　同一个 B 语言程序由 GPU 执行。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-first-gpu.svg)
 
 *图 2-2　四个数便于逐项核对；较大规模的耗时比较见第十章。*
 
@@ -410,7 +410,7 @@ Dataset 可以先理解为“按照这段 B 程序的格式分配的一张数据
 
 本例查询得到：一条粒子记录占 32 字节；position 从第 0 字节开始，velocity 从第 16 字节开始，energy 从第 28 字节开始。
 
-![图 3-1　一条粒子记录的实际存放方式。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-layout.svg)
+![图 3-1　一条粒子记录的实际存放方式。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-layout.svg)
 
 *图 3-1　每个 word 为四字节；位置的三个数后面有四字节间隔。*
 
@@ -467,7 +467,7 @@ T central_acceleration<T: FieldValue, const Power: u32 in {1, 2, 3}>(T position,
 }
 ```
 
-![图 3-2　一次 Rust run 包含 B 的更新、能量计算和求和。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-stages.svg)
+![图 3-2　一次 Rust run 包含 B 的更新、能量计算和求和。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-stages.svg)
 
 *图 3-2　每个粒子内部按公式顺序执行；不同粒子可以独立计算，求和则需要合并结果。*
 
@@ -521,7 +521,7 @@ into_iter 依次取出 data 中的两个数据集，map 对每项调用 upload�
 .\target\release\particle-gpu.exe
 ```
 
-![图 3-3　三个粒子在 CPU/GPU 上的原生输出。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-run-particles.svg)
+![图 3-3　三个粒子在 CPU/GPU 上的原生输出。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-run-particles.svg)
 
 *图 3-3　第一粒子的位置和总动能在这里显示的小数位上相同。*
 
@@ -535,7 +535,7 @@ wait 成功交回 Completed；失败交回 (error, submission)，原输入和完
 
 若每一步都下载全部粒子，再上传，数值虽然能算下去，却多搬了两趟数据。CPU 只需要查看最终结果时，可以让这三步都在 GPU 上完成。
 
-![图 4-1　相同三步计算，两种数据传输方式。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-resident.svg)
+![图 4-1　相同三步计算，两种数据传输方式。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-resident.svg)
 
 *图 4-1　下方只在最后下载；三步仍然按先后依赖执行。*
 
@@ -573,7 +573,7 @@ GPU 还在使用的数据由提交记录继续保存。最后一次使用结束�
 .\target\release\particle-steps.exe
 ```
 
-![图 4-2　三步模拟后的实际结果。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-run-steps.svg)
+![图 4-2　三步模拟后的实际结果。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-run-steps.svg)
 
 *图 4-2　三步各为 0.01 秒；这不是把同一个输入重复三次来跑分。*
 
@@ -604,7 +604,7 @@ let done = program
 
 做法很直接：左组计算自己的总动能，右组也计算自己的总动能，最后把两个数相加。右组速度约为左组两倍，动能与速度平方成正比，因此它的动能应约为四倍。
 
-![图 5-1　两组输入，各算一次，再相加。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-join.svg)
+![图 5-1　两组输入，各算一次，再相加。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-join.svg)
 
 *图 5-1　最后一步要等两个总量都可用。当前实现使用同一设备队列，不据此宣称两组同时占用不同队列。*
 
@@ -664,7 +664,7 @@ Rust 把尚在 GPU 上的两个总量交给 finish。相加在 B 中完成，Rus
 .\target\release\particle-flow.exe
 ```
 
-![图 5-2　两组动能与相加结果。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-run-flow.svg)
+![图 5-2　两组动能与相加结果。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-run-flow.svg)
 
 *图 5-2　left=1.500003，right=6.000003，combined=7.500006。*
 
@@ -706,7 +706,7 @@ tint 是这个实例自己的颜色参数。其他四项是 view，可以先理�
 
 两个实例的 triangles 可以连接同一份三角形数组；它们各自的 tint 仍然可以不同。
 
-![图 6-1　几何只有一份，两个实例分别使用它。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-views.svg)
+![图 6-1　几何只有一份，两个实例分别使用它。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-views.svg)
 
 *图 6-1　共享的是模型数据；两个实例自己的颜色和变换仍然分开。*
 
@@ -776,7 +776,7 @@ view 中的运行地址只对当前存储有效。保存模型文件时保存三
 
 因此，根、子、孙的世界位置分别为 (10,0,0)、(10,2,0)、(10,2,3)。本章只用平移，先看清父子关系怎样影响结果。
 
-![图 7-1　把自己和父节点的变换连起来。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-hierarchy.svg)
+![图 7-1　把自己和父节点的变换连起来。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-hierarchy.svg)
 
 *图 7-1　每个输出沿自己的父链读取；不同节点的输出可以独立计算。*
 
@@ -884,7 +884,7 @@ Rust 建立输入时应保证父索引有效、父链无环。这样遍历才会
 .\target\release\scene-evaluate.exe
 ```
 
-![图 7-2　三节点场景的实际计算结果。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-run-scene.svg)
+![图 7-2　三节点场景的实际计算结果。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-run-scene.svg)
 
 *图 7-2　两个后端都得到 (10,0,0)、(10,2,0)、(10,2,3)。相机和灯光的输出在下一章解释。*
 
@@ -916,7 +916,7 @@ lights(
 
 先算 worlds，再分别给相机和灯光使用。这些调用写在同一个 B 入口里，Rust 不需要下载 worlds，再重新上传给另外两段计算。
 
-![图 8-1　同一次世界变换供相机和灯光使用。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-components.svg)
+![图 8-1　同一次世界变换供相机和灯光使用。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-components.svg)
 
 *图 8-1　箭头表示先后所需的数据，不保证后端同时执行相机和灯光阶段。*
 
@@ -1047,7 +1047,7 @@ parallel (point in points) {
 
 albedo 是前面的共享纹理；采样颜色乘 tint 后进入下面完整展示的 GGX 函数。Rust 负责提供纹理和记录，公式仍在 B 中。
 
-![图 9-1　Rust 创建共享纹理，B 分别计算每个点。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-material.svg)
+![图 9-1　Rust 创建共享纹理，B 分别计算每个点。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-material.svg)
 
 *图 9-1　各个采样点读取同一张纹理，只写自己的 radiance。*
 
@@ -1155,7 +1155,7 @@ GpuProgram和GpuTemplate默认不采集设备时间戳；这些测量示例在�
 
 本节恢复的 2026-10-26 历史观测使用 Ryzen 9 9950X、128 GB 内存和 Radeon RX 9070 GRE，Rust 1.95.0，release 构建。具体数值会随机器与负载变化。
 
-![图 10-1　一千万点的原生计时记录。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-run-material.svg)
+![图 10-1　一千万点的原生计时记录。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-run-material.svg)
 
 *图 10-1　图中分别列出准备、第一次执行、复用后执行及完整下载。*
 
@@ -1231,7 +1231,7 @@ fetch_add 返回当前编号，再把编号加一，所以不同线程拿到不�
 
 read_cooked 返回模型或读取错误。map 在成功时把资产编号和模型放到一起。无论哪个文件先读完，它的编号都不会丢。
 
-![图 11-1　先读出带编号的模型，再准备 GPU 数据。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-io.svg)
+![图 11-1　先读出带编号的模型，再准备 GPU 数据。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-io.svg)
 
 *图 11-1　读取线程只读文件和解码；设备线程接收后，再建立模型所需资源。*
 
@@ -1274,7 +1274,7 @@ if let Err(e) = self.finish() {
 
 接收端关闭以后，send 返回错误，前面的循环跳出。finish 再 join 读取线程。若反过来先等线程，线程却仍在等接收端取走模型，就会互相等待。
 
-![图 11-2　先结束交接，再等读取线程退出。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-close.svg)
+![图 11-2　先结束交接，再等读取线程退出。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-close.svg)
 
 *图 11-2　已经开始的文件读取要结束；不会把仍在工作的线程丢到后台不管。*
 
@@ -1342,7 +1342,7 @@ Rust 只调用这个组合后的入口。它不用在 trace 和 resolve 之间�
 
 几何、材质和灯光可以供多个视图共用；每个视图的 pixels、display 和相机则各自准备。
 
-![图 12-1　同一场景可以用于不同视图。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-outputs.svg)
+![图 12-1　同一场景可以用于不同视图。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-outputs.svg)
 
 *图 12-1　共享场景输入；每个视图单独保存自己的图像。*
 
@@ -1371,7 +1371,7 @@ Bindings 的三组资源分别对应数据集、加速结构和纹理。std::mem
 
 submit 使用的模型、纹理和图像在 GPU 运行时需要一直保留。wait 返回以后，这个同步示例从 done 取回数据和加速结构，下一次调用继续使用。
 
-![图 12-2　准备、执行、完成后继续使用。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-return.svg)
+![图 12-2　准备、执行、完成后继续使用。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-return.svg)
 
 *图 12-2　Rust 传递资源对象；B 计算相应图像。完成后可以复用存储。*
 
@@ -1401,7 +1401,7 @@ BLRenderSubmission 持有 completion 和本次视图 snapshot；detach 交还绑
 
 B 完成准备、材质计算和显示转换。Rust 负责创建设备和数据，执行这个 B 入口，最后把图片保存为 PPM。PPM 是简单的 RGB 图片格式，可以用支持它的图像工具打开。
 
-![图 13-1　从采样点到磁盘图片的全过程。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-project.svg)
+![图 13-1　从采样点到磁盘图片的全过程。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-project.svg)
 
 *图 13-1　中间结果留在 GPU；Rust 只取最后要保存的显示像素。*
 
@@ -1589,13 +1589,13 @@ cargo build --release `
 .\target\release\material-image.exe
 ```
 
-![图 13-2　完整图像程序的实际运行记录。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-run-image.svg)
+![图 13-2　完整图像程序的实际运行记录。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-run-image.svg)
 
 *图 13-2　原始观测中，设备程序为 2.176 ms，调用并等待为 7.172 ms，显示像素下载为 11.708 ms。计时范围分别列出。*
 
 使用图像工具打开 Saved/HybridBook/materials.ppm，就能看到下图。书中 PNG 由这个实际输出转换而来。
 
-![图 13-3　B 计算、Rust 保存的材质图。](https://raw.githubusercontent.com/sgua83/Blink/90046995d0668484689cb2d0e08a3ae422444c38/sample/figures/hybrid-materials.png)
+![图 13-3　B 计算、Rust 保存的材质图。](https://raw.githubusercontent.com/sgua83/Blink/7f60823fe859ea9c21dee736f22e5cb214e68c15/sample/figures/hybrid-materials.png)
 
 *图 13-3　从左到右粗糙度增加，法线与纹理采样也随位置变化。*
 
